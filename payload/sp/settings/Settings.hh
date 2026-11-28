@@ -50,6 +50,15 @@ enum class Setting {
     TAStartingSpotsLayout,
     TANoFallingRoad,
     TANoLapIncrease,
+    // Race HUD (kept last so saved settings keep their positions)
+    NoDeflicker,
+};
+
+// Turn off the deflicker (copy) filter in progressive mode for a sharper picture
+// (mkw-sp's eggDisplay.S, see game/system/Deflicker.S).
+enum class NoDeflicker {
+    Disabled,
+    Enabled,
 };
 
 enum class Ping {
@@ -257,6 +266,11 @@ struct OptionType<Setting::YButton> {
 template <>
 struct OptionType<Setting::SaveStates> {
     using Type = SaveStates;
+};
+
+template <>
+struct OptionType<Setting::NoDeflicker> {
+    using Type = NoDeflicker;
 };
 
 template <>
@@ -754,6 +768,20 @@ inline SettingEntry settings[]{
             .valueExplanationMessageIds = (const s32[]){10174, 10175},
             .hidden = false,
             .selectedValue = static_cast<u32>(TANoLapIncrease::Disabled),
+        },
+        [static_cast<u32>(Setting::NoDeflicker)] =
+        {
+            .category = Category::RaceHUD,
+            .name = magic_enum::enum_name(Setting::NoDeflicker),
+            .messageId = 10176,
+            .valueOffset = 0,
+            .defaultValue = static_cast<u32>(NoDeflicker::Disabled),
+            .valueCount = magic_enum::enum_count<NoDeflicker>(),
+            .valueNames = magic_enum::enum_names<NoDeflicker>().data(),
+            .valueMessageIds = (const s32[]){10004, 10005},
+            .valueExplanationMessageIds = (const s32[]){10177, 10178},
+            .hidden = false,
+            .selectedValue = static_cast<u32>(NoDeflicker::Disabled),
         },
         // clang-format on
 };

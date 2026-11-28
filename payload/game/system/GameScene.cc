@@ -10,10 +10,16 @@
 
 u32 g_frameCount = 0;
 
+// Read by game/system/Deflicker.S.
+extern "C" u8 Deflicker_disabled;
+u8 Deflicker_disabled = 0;
+
 namespace System {
 
 void GameScene::calc() {
     g_frameCount++;
+    Deflicker_disabled = Settings::getSetting<Settings::Setting::NoDeflicker>() ==
+            Settings::NoDeflicker::Enabled;
     SP::TestCheats::RunFrame();
     MKWServer::GameHash::Calc();
     SP::OpenHost::Calc();

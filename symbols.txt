@@ -928,3 +928,4 @@
 0x80818674 _ZN5Field18ObjectVolcanoPiece9calcScaleEj
 0x80819028 _ZNK5Field18ObjectVolcanoPiece5calcTEj
 0x808D3E14 playerTagRenderDistance
+0x8021a028 EGG_Display_copyFilterHook
