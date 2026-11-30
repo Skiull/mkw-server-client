@@ -7,6 +7,9 @@ namespace UI {
 enum class SectionId {
     None = -1,
 
+    VSDemo = 0x1A,
+    BTDemo = 0x1B,
+
     TA = 0x1F,
     VS1P = 0x20,
     VS2P = 0x21,
@@ -22,6 +25,21 @@ enum class SectionId {
     Battle4P = 0x2B,
     GhostTA = 0x30,
     GhostTAOnline = 0x31,
+    GhostReplayChannel = 0x32,
+    GhostReplayDownload = 0x33,
+    GhostReplay = 0x34,
+
+    TitleFromMenu = 0x41,
+
+    Single = 0x48,
+    SingleChangeDriver = 0x49,
+    SingleChangeCourse = 0x4A,
+    SingleSelectVSCourse = 0x4B,
+    SingleSelectBTCourse = 0x4C,
+    SingleChangeMission = 0x4D,
+    SingleChangeGhostData = 0x4E,
+
+    Multi = 0x54,
 
     WifiSingle = 0x55,
     WifiSingleDC = 0x56,

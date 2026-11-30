@@ -2,15 +2,30 @@
 
 #include "Section.hh"
 
+#include "game/ui/GhostManagerPage.hh"
+#include "game/ui/TimeAttackGhostListPage.hh"
+#include "game/ui/page/CourseSelectPage.hh"
 #include "game/ui/page/LeaderboardPage.hh"
+#include "game/ui/page/PackSelectPage.hh"
 #include "game/ui/page/ReplayListPage.hh"
 #include "game/ui/page/SettingsPage.hh"
+#include "game/ui/page/SingleTopPage.hh"
 #include "game/ui/page/WifiMenuTopPage.hh"
 
 namespace UI {
 
 Page *Section::page(PageId pageId) {
-    return m_pages[static_cast<size_t>(pageId)];
+    const auto id = static_cast<size_t>(pageId);
+    if (id < StandardPageCount()) {
+        return m_pages[id];
+    }
+    // Extended pages are stored in m_pageExtensions, which is laid out immediately after the
+    // vanilla Section (0x408). MenuSettings is ExtensionsBegin+1 → slot 0, etc.
+    constexpr size_t firstExt = static_cast<size_t>(PageId::ExtensionsBegin) + 1;
+    if (id >= firstExt && id - firstExt < ExtendedPageCount()) {
+        return m_pageExtensions[id - firstExt];
+    }
+    return nullptr;
 }
 
 bool Section::isPageActive(PageId pageId) const {
@@ -28,7 +43,24 @@ Vec2<f32> Section::scaleFor() const {
 
 void Section::addPage(PageId pageId) {
     std::pair<SectionId, PageId> deletions[] = {
-
+            // clang-format off
+            // Keep VSSelect (Solo/Team), VSSetting, and BattleSetting — vanilla offline flow.
+            {SectionId::Single, PageId::RaceCourseSelect},
+            {SectionId::Single, PageId::BattleCupSelect},
+            {SectionId::Single, PageId::BattleCourseSelect},
+            {SectionId::SingleSelectVSCourse, PageId::RaceCourseSelect},
+            {SectionId::SingleSelectBTCourse, PageId::BattleCupSelect},
+            {SectionId::SingleSelectBTCourse, PageId::BattleCourseSelect},
+            {SectionId::SingleChangeDriver, PageId::RaceCourseSelect},
+            {SectionId::SingleChangeDriver, PageId::BattleCupSelect},
+            {SectionId::SingleChangeDriver, PageId::BattleCourseSelect},
+            {SectionId::SingleChangeCourse, PageId::RaceCourseSelect},
+            {SectionId::SingleChangeCourse, PageId::BattleCupSelect},
+            {SectionId::SingleChangeCourse, PageId::BattleCourseSelect},
+            {SectionId::Multi, PageId::RaceCourseSelect},
+            {SectionId::Multi, PageId::BattleCupSelect},
+            {SectionId::Multi, PageId::BattleCourseSelect},
+            // clang-format on
     };
     for (const auto &deletion : deletions) {
         if (deletion.first == m_id && deletion.second == pageId) {
@@ -41,7 +73,11 @@ void Section::addPage(PageId pageId) {
 
 void Section::addActivePage(PageId pageId) {
     std::pair<SectionId, PageId> deletions[] = {
-
+            // clang-format off
+            {SectionId::Single, PageId::SingleTop},
+            {SectionId::SingleSelectBTCourse, PageId::BattleCupSelect},
+            {SectionId::SingleSelectBTCourse, PageId::BattleCourseSelect},
+            // clang-format on
     };
     for (const auto &deletion : deletions) {
         if (deletion.first == m_id && deletion.second == pageId) {
@@ -94,6 +130,18 @@ void Section::addPages(SectionId id) {
             {SectionId::Battle4P, PageId::MenuSettings},
             {SectionId::GhostTA, PageId::MenuSettings},
             {SectionId::GhostTAOnline, PageId::MenuSettings},
+            // Pack/Course select (offline Single path)
+            {SectionId::Single, PageId::PackSelect},
+            {SectionId::SingleChangeDriver, PageId::PackSelect},
+            {SectionId::SingleChangeCourse, PageId::PackSelect},
+            {SectionId::SingleChangeGhostData, PageId::PackSelect},
+            {SectionId::Single, PageId::MenuSettings},
+            {SectionId::SingleChangeDriver, PageId::MenuSettings},
+            {SectionId::SingleChangeCourse, PageId::MenuSettings},
+            {SectionId::SingleChangeGhostData, PageId::MenuSettings},
+            {SectionId::SingleChangeGhostData, PageId::TimeAttackGhostList},
+            {SectionId::SingleSelectBTCourse, PageId::CourseSelect},
+            {SectionId::Multi, PageId::PackSelect},
             // clang-format on
     };
     for (const auto &addition : additions) {
@@ -107,7 +155,10 @@ void Section::addActivePages(SectionId id) {
     REPLACED(addActivePages)(id);
 
     std::pair<SectionId, PageId> additions[] = {
-
+            // clang-format off
+            {SectionId::Single, PageId::PackSelect},
+            {SectionId::SingleSelectBTCourse, PageId::CourseSelect},
+            // clang-format on
     };
     for (const auto &addition : additions) {
         if (addition.first == id) {
@@ -120,12 +171,22 @@ Page *Section::createPage(PageId pageId) {
     switch (pageId) {
     case PageId::WifiMenuTop:
         return new WifiMenuTopPage;
+    case PageId::CourseSelect:
+        return new CourseSelectPage;
+    case PageId::SingleTop:
+        return new SingleTopPage;
     case PageId::MenuSettings:
         return new MenuSettingsPage;
     case PageId::MenuLeaderboard:
         return new LeaderboardPage;
     case PageId::MenuReplayList:
         return new ReplayListPage;
+    case PageId::PackSelect:
+        return new PackSelectPage;
+    case PageId::TimeAttackGhostList:
+        return new TimeAttackGhostListPage;
+    case PageId::GhostManager:
+        return new GhostManagerPage;
     default:
         return REPLACED(createPage)(pageId);
     }

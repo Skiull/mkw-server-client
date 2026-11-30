@@ -7,11 +7,13 @@ extern "C" {
 
 #include "game/item/ItemDirector.hh"
 
+#include "sp/SegmentTimer.hh"
 #include "sp/TimeTrialCheats.hh"
 
 namespace SP {
 
 SaveStateManager *SaveStateManager::s_instance = nullptr;
+std::optional<Kart::KartSaveState> SaveStateManager::s_persisted = std::nullopt;
 
 void SaveStateManager::CreateInstance() {
     if (s_instance) {
@@ -19,6 +21,7 @@ void SaveStateManager::CreateInstance() {
     }
 
     s_instance = new SaveStateManager;
+    s_instance->restorePersisted();
 }
 
 void SaveStateManager::DestroyInstance() {
@@ -28,6 +31,21 @@ void SaveStateManager::DestroyInstance() {
 
     delete s_instance;
     s_instance = nullptr;
+}
+
+void SaveStateManager::persistForInstantRestart() {
+    if (m_kartSaveState.has_value()) {
+        s_persisted = m_kartSaveState;
+    } else {
+        s_persisted.reset();
+    }
+}
+
+void SaveStateManager::restorePersisted() {
+    if (s_persisted.has_value()) {
+        m_kartSaveState = s_persisted;
+        s_persisted.reset();
+    }
 }
 
 auto SaveStateManager::GetKartState() {
@@ -56,6 +74,7 @@ void SaveStateManager::reload() {
         auto [accessor, physics, item] = GetKartState();
         (*m_kartSaveState).reload(accessor, physics, item);
         MarkPracticeUsed();
+        SegmentTimer::OnSavestateLoad();
     } else {
         SP_LOG("SaveStateManager: Reload requested without save!");
     }

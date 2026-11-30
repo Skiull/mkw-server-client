@@ -1,0 +1,32 @@
+{
+    "main brlyt": "segment_timer",
+    "bmg": "Common",
+    "picture source brlyt": "",
+    "groups": [],
+    "animations": [],
+    "variants": [
+        {
+            "name": "SegmentTimer_1_0",
+            "opacity": 255,
+            "animated": false,
+            "animation delay": 0.0,
+            // Under the input display (InputDisplay_1_0 is ~-300,-50).
+            "translation x 4:3": -200.0,
+            "translation y 4:3": -110.0,
+            "translation z 4:3": 0.0,
+            "scale x 4:3": 1.0,
+            "scale y 4:3": 1.0,
+            "translation x 16:9": -300.0,
+            "translation y 16:9": -110.0,
+            "translation z 16:9": 0.0,
+            "scale x 16:9": 1.0,
+            "scale y 16:9": 1.0,
+            "first message": 0,
+            "message count": 0,
+            "first picture": 0,
+            "picture count": 0,
+        },
+    ],
+    "messages": [],
+    "pictures": [],
+}

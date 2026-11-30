@@ -8,7 +8,10 @@ namespace nw4r::lyt {
 
 class TexMap {
 public:
-    TexMap(const GXTexObj &texObj);
+    TexMap() = default;
+    explicit TexMap(const GXTexObj &texObj) {
+        set(texObj);
+    }
     void set(const GXTexObj &texObj);
     void replaceImage(void *tpl, u32 index);
 

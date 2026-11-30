@@ -8,8 +8,10 @@
 #include "game/ui/ctrl/CtrlRaceInputDisplay.hh"
 #include "game/ui/ctrl/CtrlRaceLap.hh"
 #include "game/ui/ctrl/CtrlRacePing.hh"
+#include "game/ui/ctrl/CtrlRaceSegmentTimer.hh"
 #include "game/ui/ctrl/CtrlRaceSpeed.hh"
 
+#include <sp/SegmentTimer.hh>
 #include <sp/net/mkw_server/MKWServer.hh>
 #include <sp/TimeTrialCheats.hh>
 #include <sp/settings/Settings.hh>
@@ -67,7 +69,14 @@ u8 RacePage::getControlCount(u32 controls) const {
     if (hasSpeedometer(controls)) {
         count += localPlayerCount(); // CtrlRaceSpeed
     }
-    count += localPlayerCount(); // CtrlRaceInputDisplay
+    // Like mkw-sp: no input display control when Vanilla Mode is on.
+    if (Settings::getSetting<Settings::Setting::VanillaMode>() == Settings::VanillaMode::Disable) {
+        count += localPlayerCount(); // CtrlRaceInputDisplay
+    }
+
+    if (SP::SegmentTimerAllowed()) {
+        count++; // CtrlRaceSegmentTimer
+    }
 
     return count;
 }
@@ -102,10 +111,18 @@ void RacePage::initControls(u32 controls) {
         }
     }
 
-    for (u32 i = 0; i < localCount; i++) {
-        auto *control = new CtrlRaceInputDisplay;
+    if (Settings::getSetting<Settings::Setting::VanillaMode>() == Settings::VanillaMode::Disable) {
+        for (u32 i = 0; i < localCount; i++) {
+            auto *control = new CtrlRaceInputDisplay;
+            insertChild(index--, control, 0);
+            control->load(localCount, i);
+        }
+    }
+
+    if (SP::SegmentTimerAllowed()) {
+        auto *control = new CtrlRaceSegmentTimer;
         insertChild(index--, control, 0);
-        control->load(localCount, i);
+        control->load();
     }
 }
 
@@ -150,6 +167,7 @@ static bool HopButtonPressed() {
 
 void RacePage::afterCalc() {
     REPLACED(afterCalc)();
+    SP::SegmentTimer::Calc();
     calcHopDodgeFeedback();
 }
 

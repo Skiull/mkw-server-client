@@ -6,7 +6,9 @@
 #include "game/ui/page/SettingsPage.hh"
 
 #include <sp/SaveStateManager.hh>
+#include <sp/SegmentTimer.hh>
 #include <sp/TimeTrialCheats.hh>
+#include <sp/VanillaTimeTrial.hh>
 
 namespace UI {
 
@@ -39,12 +41,35 @@ using B = RaceMenuPage::ButtonId;
 
 const B taButtons[] = {B::Continue1, B::Restart1, B::SaveState, B::LoadState, B::ChangeCourse,
         B::ChangeCharacter, B::Settings, B::Quit1};
+const B taButtonsSeg[] = {B::Continue1, B::Restart1, B::SaveState, B::LoadState, B::SetSegmentEnd,
+        B::ClearSegmentEnd, B::ChangeCourse, B::ChangeCharacter, B::Settings, B::Quit1};
 const B taButtonsNoSS[] = {
         B::Continue1, B::Restart1, B::ChangeCourse, B::ChangeCharacter, B::Settings, B::Quit1};
 const B vsButtons[] = {B::Continue1, B::Restart1, B::Settings, B::Quit1};
 
 bool UseTaButtons() {
-    return IsOfflineRace() && SP::IsOfflineTimeTrial();
+    // Vanilla Time Trials session keeps the stock pause menu entirely.
+    return IsOfflineRace() && SP::IsOfflineTimeTrial() && !SP::IsVanillaTimeTrialSession();
+}
+
+const B *CurrentTaButtons() {
+    if (SP::SaveStatesAllowed() && SP::SegmentTimerAllowed()) {
+        return taButtonsSeg;
+    }
+    if (SP::SaveStatesAllowed()) {
+        return taButtons;
+    }
+    return taButtonsNoSS;
+}
+
+s32 CurrentTaButtonCount() {
+    if (SP::SaveStatesAllowed() && SP::SegmentTimerAllowed()) {
+        return std::size(taButtonsSeg);
+    }
+    if (SP::SaveStatesAllowed()) {
+        return std::size(taButtons);
+    }
+    return std::size(taButtonsNoSS);
 }
 
 } // namespace
@@ -66,7 +91,8 @@ void RaceMenuPage::OnSettingsActivated() {
 bool RaceMenuPage::hasSPButtons() {
     // Our ids reuse the game's: only handle them when this page shows one of our lists.
     const ButtonId *buttons = getButtons();
-    return buttons == taButtons || buttons == taButtonsNoSS || buttons == vsButtons;
+    return buttons == taButtons || buttons == taButtonsSeg || buttons == taButtonsNoSS ||
+            buttons == vsButtons;
 }
 
 void RaceMenuPage::onButtonFront(PushButton *button, u32 localPlayerId) {
@@ -89,6 +115,16 @@ void RaceMenuPage::onButtonFront(PushButton *button, u32 localPlayerId) {
                 if (auto *saveStateManager = SP::SaveStateManager::Instance()) {
                     saveStateManager->reload();
                 }
+            }
+            return;
+        case ButtonId::SetSegmentEnd:
+            if (SP::SegmentTimerAllowed()) {
+                SP::SegmentTimer::SetSegmentEndFromPlayer();
+            }
+            return;
+        case ButtonId::ClearSegmentEnd:
+            if (SP::SegmentTimerAllowed()) {
+                SP::SegmentTimer::ClearSegmentEnd();
             }
             return;
         default:
@@ -114,19 +150,22 @@ s32 TaRaceMenuPage::getButtonCount() {
     if (!UseTaButtons()) {
         return REPLACED(getButtonCount)();
     }
-    return SP::SaveStatesAllowed() ? std::size(taButtons) : std::size(taButtonsNoSS);
+    return CurrentTaButtonCount();
 }
 
 const RaceMenuPage::ButtonId *TaRaceMenuPage::getButtons() {
     if (!UseTaButtons()) {
         return REPLACED(getButtons)();
     }
-    return SP::SaveStatesAllowed() ? taButtons : taButtonsNoSS;
+    return CurrentTaButtons();
 }
 
 const char *TaRaceMenuPage::getResFileName() {
     if (!UseTaButtons()) {
         return REPLACED(getResFileName)();
+    }
+    if (SP::SaveStatesAllowed() && SP::SegmentTimerAllowed()) {
+        return "PauseMenuTimeAttackSPSeg";
     }
     return SP::SaveStatesAllowed() ? "PauseMenuTimeAttackSP" : "PauseMenuTimeAttackSPNoSS";
 }

@@ -10,6 +10,7 @@ class RegisteredPadManager {
 public:
     void onCreateSection(bool r4);
     void unk8061B5A4();
+    void setDriftIsAuto(u32 playerIdx, bool isAuto);
 
 private:
     u8 _00[0x5c - 0x00];

@@ -2,6 +2,7 @@
 
 #include <Common.hh>
 
+#include <sp/VanillaTimeTrial.hh>
 #include <vendor/magic_enum/magic_enum.hpp>
 
 namespace Settings {
@@ -14,6 +15,7 @@ enum class Category {
     RaceHUD,
     Sound,
     TimeTrials,
+    Practice,
 };
 
 enum class Setting {
@@ -26,6 +28,7 @@ enum class Setting {
     FastMenuTransitions,
     RememberCombo,
     // Race HUD
+    VanillaMode,
     FOV169,
     FPSMode,
     FarPlayerTags,
@@ -38,7 +41,7 @@ enum class Setting {
     ItemMusic,
     LastLapJingle,
     LastLapSpeedup,
-    // Time Trials (offline only)
+    // Time Trials (offline only) / Practice — enum order = settings sheet order.
     YButton,
     SaveStates,
     TAGhostTagVisibility,
@@ -46,10 +49,13 @@ enum class Setting {
     TAItemBoxes,
     TALongerTCs,
     TAHopDodgePractice,
+    TANoLapIncrease, // page 1 with the toggles; keeps Starting Spots adjacent on page 2
     TAStartingSpot,
     TAStartingSpotsLayout,
     TANoFallingRoad,
-    TANoLapIncrease,
+    InstantRestart,
+    SegmentTimer,
+    IncomingItems,
 };
 
 enum class Ping {
@@ -83,6 +89,12 @@ enum class RememberCombo {
 };
 
 // The settings below are ported from mkw-sp (see LICENSE-mkw-sp).
+
+// When Enable, getSetting() returns each entry's vanillaValue (HUD/practice off).
+enum class VanillaMode {
+    Disable,
+    Enable,
+};
 
 // Field of view in 16:9 mode.
 enum class FOV169 {
@@ -219,9 +231,48 @@ enum class TANoLapIncrease {
     Enabled,
 };
 
+// Stubbed — soft-reinit crashed; setting hidden.
+enum class InstantRestart {
+    Disabled,
+    Enabled,
+};
+
+// Obliterate-style practice timer: each savestate load starts timing until finish or Segment End.
+enum class SegmentTimer {
+    Disabled,
+    Live,
+    ResultOnly,
+};
+
+// Spawn bananas / FIBs / bombs ahead on your line in offline Time Trials.
+enum class IncomingItems {
+    Disabled,
+    Enabled,
+};
+
 template <>
 struct OptionType<Setting::TANoLapIncrease> {
     using Type = TANoLapIncrease;
+};
+
+template <>
+struct OptionType<Setting::InstantRestart> {
+    using Type = InstantRestart;
+};
+
+template <>
+struct OptionType<Setting::SegmentTimer> {
+    using Type = SegmentTimer;
+};
+
+template <>
+struct OptionType<Setting::IncomingItems> {
+    using Type = IncomingItems;
+};
+
+template <>
+struct OptionType<Setting::VanillaMode> {
+    using Type = VanillaMode;
 };
 
 template <>
@@ -347,12 +398,13 @@ constexpr u32 settingCount = magic_enum::enum_count<Setting>();
 
 constexpr u32 categoryMessageIds[]{
         // clang-format off
-        10002,
-        10030,
-        10035,
-        10045,
-        10046,
-        10119,
+        10002, // Online
+        10030, // Ranks
+        10035, // Menus
+        10045, // HUD
+        10046, // Sound
+        10119, // Time Trials (Vanilla Mode + ghost tags)
+        10203, // Practice
         // clang-format on
 };
 
@@ -367,6 +419,9 @@ struct SettingEntry {
     const s32 *valueMessageIds;
     const s32 *valueExplanationMessageIds;
     const bool hidden = false;
+    // When Vanilla Mode is Enable, getSetting() returns this instead of selectedValue.
+    const bool hasVanillaValue = false;
+    const u32 vanillaValue = 0;
     u32 selectedValue;
 };
 
@@ -379,13 +434,13 @@ inline SettingEntry settings[]{
             .name = magic_enum::enum_name(Setting::Ping),
             .messageId = 10003,
             .valueOffset = 0,
-            .defaultValue = static_cast<u32>(Ping::Disabled),
+            .defaultValue = static_cast<u32>(Ping::Enabled),
             .valueCount = magic_enum::enum_count<Ping>(),
             .valueNames = magic_enum::enum_names<Ping>().data(),
             .valueMessageIds = (const s32[]){10004, 10005},
             .valueExplanationMessageIds = (const s32[]){10006, 10007},
             .hidden = false,
-            .selectedValue = static_cast<u32>(Ping::Disabled),
+            .selectedValue = static_cast<u32>(Ping::Enabled),
         },
         [static_cast<u32>(Setting::OpenHost)] =
         {
@@ -443,6 +498,20 @@ inline SettingEntry settings[]{
             .hidden = false,
             .selectedValue = static_cast<u32>(RememberCombo::Enabled),
         },
+        [static_cast<u32>(Setting::VanillaMode)] =
+        {
+            .category = Category::TimeTrials,
+            .name = magic_enum::enum_name(Setting::VanillaMode),
+            .messageId = 10176,
+            .valueOffset = 0,
+            .defaultValue = static_cast<u32>(VanillaMode::Disable),
+            .valueCount = magic_enum::enum_count<VanillaMode>(),
+            .valueNames = magic_enum::enum_names<VanillaMode>().data(),
+            .valueMessageIds = (const s32[]){10177, 10178},
+            .valueExplanationMessageIds = (const s32[]){10179, 10180},
+            .hidden = false,
+            .selectedValue = static_cast<u32>(VanillaMode::Disable),
+        },
         [static_cast<u32>(Setting::FOV169)] =
         {
             .category = Category::RaceHUD,
@@ -455,6 +524,8 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10048, 10049},
             .valueExplanationMessageIds = (const s32[]){10050, 10051},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(FOV169::FOV169),
             .selectedValue = static_cast<u32>(FOV169::FOV169),
         },
         [static_cast<u32>(Setting::FPSMode)] =
@@ -469,6 +540,8 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10053, 10054, 10055},
             .valueExplanationMessageIds = (const s32[]){10056, 10057, 10058},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(FPSMode::Vanilla),
             .selectedValue = static_cast<u32>(FPSMode::Vanilla),
         },
         [static_cast<u32>(Setting::FarPlayerTags)] =
@@ -483,6 +556,8 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10004, 10005},
             .valueExplanationMessageIds = (const s32[]){10062, 10063},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(FarPlayerTags::Disable),
             .selectedValue = static_cast<u32>(FarPlayerTags::Enable),
         },
         [static_cast<u32>(Setting::HUDLabels)] =
@@ -497,6 +572,8 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10065, 10066},
             .valueExplanationMessageIds = (const s32[]){10067, 10068},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(HUDLabels::Show),
             .selectedValue = static_cast<u32>(HUDLabels::Show),
         },
         [static_cast<u32>(Setting::InputDisplay)] =
@@ -511,6 +588,8 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10004, 10005},
             .valueExplanationMessageIds = (const s32[]){10081, 10082},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(InputDisplay::Disable),
             .selectedValue = static_cast<u32>(InputDisplay::Simple),
         },
         [static_cast<u32>(Setting::Speedometer)] =
@@ -525,6 +604,8 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10084, 10085, 10086, 10087, 10088, 10089},
             .valueExplanationMessageIds = (const s32[]){10090, 10091, 10092, 10093, 10094, 10095},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(Speedometer::Off),
             .selectedValue = static_cast<u32>(Speedometer::InternalPlus),
         },
         // A number: valueNames is null, the messages get the number as an argument.
@@ -601,7 +682,7 @@ inline SettingEntry settings[]{
         },
         [static_cast<u32>(Setting::YButton)] =
         {
-            .category = Category::TimeTrials,
+            .category = Category::Practice,
             .name = magic_enum::enum_name(Setting::YButton),
             .messageId = 10120,
             .valueOffset = 0,
@@ -611,11 +692,13 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10121, 10122},
             .valueExplanationMessageIds = (const s32[]){10123, 10124},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(YButton::None),
             .selectedValue = static_cast<u32>(YButton::ItemWheel),
         },
         [static_cast<u32>(Setting::SaveStates)] =
         {
-            .category = Category::TimeTrials,
+            .category = Category::Practice,
             .name = magic_enum::enum_name(Setting::SaveStates),
             .messageId = 10125,
             .valueOffset = 0,
@@ -625,6 +708,8 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10004, 10005},
             .valueExplanationMessageIds = (const s32[]){10126, 10127},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(SaveStates::Disabled),
             .selectedValue = static_cast<u32>(SaveStates::Enabled),
         },
         [static_cast<u32>(Setting::TAGhostTagVisibility)] =
@@ -639,6 +724,8 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10129, 10130, 10131},
             .valueExplanationMessageIds = (const s32[]){10132, 10133, 10134},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(TAGhostTagVisibility::Watched),
             .selectedValue = static_cast<u32>(TAGhostTagVisibility::All),
         },
         [static_cast<u32>(Setting::TAGhostTagContent)] =
@@ -653,25 +740,29 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10136, 10137, 10138, 10139},
             .valueExplanationMessageIds = (const s32[]){10140, 10141, 10142, 10143},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(TAGhostTagContent::Name),
             .selectedValue = static_cast<u32>(TAGhostTagContent::Name),
         },
         [static_cast<u32>(Setting::TAItemBoxes)] =
         {
-            .category = Category::TimeTrials,
+            .category = Category::Practice,
             .name = magic_enum::enum_name(Setting::TAItemBoxes),
             .messageId = 10149,
             .valueOffset = 0,
-            .defaultValue = static_cast<u32>(TAItemBoxes::Disabled),
+            .defaultValue = static_cast<u32>(TAItemBoxes::Enabled),
             .valueCount = magic_enum::enum_count<TAItemBoxes>(),
             .valueNames = magic_enum::enum_names<TAItemBoxes>().data(),
             .valueMessageIds = (const s32[]){10004, 10005},
             .valueExplanationMessageIds = (const s32[]){10150, 10151},
             .hidden = false,
-            .selectedValue = static_cast<u32>(TAItemBoxes::Disabled),
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(TAItemBoxes::Disabled),
+            .selectedValue = static_cast<u32>(TAItemBoxes::Enabled),
         },
         [static_cast<u32>(Setting::TALongerTCs)] =
         {
-            .category = Category::TimeTrials,
+            .category = Category::Practice,
             .name = magic_enum::enum_name(Setting::TALongerTCs),
             .messageId = 10152,
             .valueOffset = 0,
@@ -681,11 +772,13 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10004, 10005},
             .valueExplanationMessageIds = (const s32[]){10153, 10154},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(TALongerTCs::Disabled),
             .selectedValue = static_cast<u32>(TALongerTCs::Disabled),
         },
         [static_cast<u32>(Setting::TAHopDodgePractice)] =
         {
-            .category = Category::TimeTrials,
+            .category = Category::Practice,
             .name = magic_enum::enum_name(Setting::TAHopDodgePractice),
             .messageId = 10155,
             .valueOffset = 0,
@@ -695,55 +788,13 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10004, 10005},
             .valueExplanationMessageIds = (const s32[]){10156, 10157},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(TAHopDodgePractice::Disabled),
             .selectedValue = static_cast<u32>(TAHopDodgePractice::Disabled),
-        },
-        // A number (1-12): valueNames is null, the messages get the number as an argument.
-        [static_cast<u32>(Setting::TAStartingSpot)] =
-        {
-            .category = Category::TimeTrials,
-            .name = magic_enum::enum_name(Setting::TAStartingSpot),
-            .messageId = 10162,
-            .valueOffset = 1,
-            .defaultValue = 1,
-            .valueCount = 12,
-            .valueNames = nullptr,
-            .valueMessageIds = (const s32[]){10166},
-            .valueExplanationMessageIds = (const s32[]){10163},
-            .hidden = false,
-            .selectedValue = 1,
-        },
-        // A number (1-12): valueNames is null, the messages get the number as an argument.
-        [static_cast<u32>(Setting::TAStartingSpotsLayout)] =
-        {
-            .category = Category::TimeTrials,
-            .name = magic_enum::enum_name(Setting::TAStartingSpotsLayout),
-            .messageId = 10164,
-            .valueOffset = 1,
-            .defaultValue = 1,
-            .valueCount = 12,
-            .valueNames = nullptr,
-            .valueMessageIds = (const s32[]){10166},
-            .valueExplanationMessageIds = (const s32[]){10165},
-            .hidden = false,
-            .selectedValue = 1,
-        },
-        [static_cast<u32>(Setting::TANoFallingRoad)] =
-        {
-            .category = Category::TimeTrials,
-            .name = magic_enum::enum_name(Setting::TANoFallingRoad),
-            .messageId = 10167,
-            .valueOffset = 0,
-            .defaultValue = static_cast<u32>(TANoFallingRoad::Disabled),
-            .valueCount = magic_enum::enum_count<TANoFallingRoad>(),
-            .valueNames = magic_enum::enum_names<TANoFallingRoad>().data(),
-            .valueMessageIds = (const s32[]){10004, 10005},
-            .valueExplanationMessageIds = (const s32[]){10168, 10169},
-            .hidden = false,
-            .selectedValue = static_cast<u32>(TANoFallingRoad::Disabled),
         },
         [static_cast<u32>(Setting::TANoLapIncrease)] =
         {
-            .category = Category::TimeTrials,
+            .category = Category::Practice,
             .name = magic_enum::enum_name(Setting::TANoLapIncrease),
             .messageId = 10173,
             .valueOffset = 0,
@@ -753,7 +804,109 @@ inline SettingEntry settings[]{
             .valueMessageIds = (const s32[]){10004, 10005},
             .valueExplanationMessageIds = (const s32[]){10174, 10175},
             .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(TANoLapIncrease::Disabled),
             .selectedValue = static_cast<u32>(TANoLapIncrease::Disabled),
+        },
+        // A number (1-12): valueNames is null, the messages get the number as an argument.
+        [static_cast<u32>(Setting::TAStartingSpot)] =
+        {
+            .category = Category::Practice,
+            .name = magic_enum::enum_name(Setting::TAStartingSpot),
+            .messageId = 10162,
+            .valueOffset = 1,
+            .defaultValue = 1,
+            .valueCount = 12,
+            .valueNames = nullptr,
+            .valueMessageIds = (const s32[]){10166},
+            .valueExplanationMessageIds = (const s32[]){10163},
+            .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = 1,
+            .selectedValue = 1,
+        },
+        // A number (1-12): valueNames is null, the messages get the number as an argument.
+        [static_cast<u32>(Setting::TAStartingSpotsLayout)] =
+        {
+            .category = Category::Practice,
+            .name = magic_enum::enum_name(Setting::TAStartingSpotsLayout),
+            .messageId = 10164,
+            .valueOffset = 1,
+            .defaultValue = 1,
+            .valueCount = 12,
+            .valueNames = nullptr,
+            .valueMessageIds = (const s32[]){10166},
+            .valueExplanationMessageIds = (const s32[]){10165},
+            .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = 1,
+            .selectedValue = 1,
+        },
+        [static_cast<u32>(Setting::TANoFallingRoad)] =
+        {
+            .category = Category::Practice,
+            .name = magic_enum::enum_name(Setting::TANoFallingRoad),
+            .messageId = 10167,
+            .valueOffset = 0,
+            .defaultValue = static_cast<u32>(TANoFallingRoad::Disabled),
+            .valueCount = magic_enum::enum_count<TANoFallingRoad>(),
+            .valueNames = magic_enum::enum_names<TANoFallingRoad>().data(),
+            .valueMessageIds = (const s32[]){10004, 10005},
+            .valueExplanationMessageIds = (const s32[]){10168, 10169},
+            .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(TANoFallingRoad::Disabled),
+            .selectedValue = static_cast<u32>(TANoFallingRoad::Disabled),
+        },
+        [static_cast<u32>(Setting::InstantRestart)] =
+        {
+            .category = Category::Practice,
+            .name = magic_enum::enum_name(Setting::InstantRestart),
+            .messageId = 10181,
+            .valueOffset = 0,
+            .defaultValue = static_cast<u32>(InstantRestart::Disabled),
+            .valueCount = magic_enum::enum_count<InstantRestart>(),
+            .valueNames = magic_enum::enum_names<InstantRestart>().data(),
+            .valueMessageIds = (const s32[]){10004, 10005},
+            .valueExplanationMessageIds = (const s32[]){10210, 10211},
+            // Hidden until soft-reinit is reimplemented without crashing.
+            .hidden = true,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(InstantRestart::Disabled),
+            .selectedValue = static_cast<u32>(InstantRestart::Disabled),
+        },
+        [static_cast<u32>(Setting::SegmentTimer)] =
+        {
+            .category = Category::Practice,
+            .name = magic_enum::enum_name(Setting::SegmentTimer),
+            .messageId = 10184,
+            .valueOffset = 0,
+            .defaultValue = static_cast<u32>(SegmentTimer::Disabled),
+            .valueCount = magic_enum::enum_count<SegmentTimer>(),
+            .valueNames = magic_enum::enum_names<SegmentTimer>().data(),
+            .valueMessageIds = (const s32[]){10004, 10185, 10186},
+            .valueExplanationMessageIds = (const s32[]){10187, 10188, 10189},
+            .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(SegmentTimer::Disabled),
+            .selectedValue = static_cast<u32>(SegmentTimer::Disabled),
+        },
+        [static_cast<u32>(Setting::IncomingItems)] =
+        {
+            .category = Category::Practice,
+            .name = magic_enum::enum_name(Setting::IncomingItems),
+            .messageId = 10193,
+            .valueOffset = 0,
+            .defaultValue = static_cast<u32>(IncomingItems::Disabled),
+            .valueCount = magic_enum::enum_count<IncomingItems>(),
+            .valueNames = magic_enum::enum_names<IncomingItems>().data(),
+            .valueMessageIds = (const s32[]){10004, 10005},
+            .valueExplanationMessageIds = (const s32[]){10194, 10195},
+            // Scrapped for now — spawn path was not matching obliterate.
+            .hidden = true,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(IncomingItems::Disabled),
+            .selectedValue = static_cast<u32>(IncomingItems::Disabled),
         },
         // clang-format on
 };
@@ -763,9 +916,23 @@ inline void setSetting(Option<S> option) {
     settings[static_cast<size_t>(S)].selectedValue = static_cast<u32>(option);
 }
 
+inline bool IsVanillaModeEnabled() {
+    if (SP::IsVanillaTimeTrialSession()) {
+        return true;
+    }
+    return settings[static_cast<size_t>(Setting::VanillaMode)].selectedValue ==
+            static_cast<u32>(VanillaMode::Enable);
+}
+
 template <Setting S>
 inline Option<S> getSetting() {
-    return static_cast<Option<S>>(settings[static_cast<size_t>(S)].selectedValue);
+    const SettingEntry &entry = settings[static_cast<size_t>(S)];
+    if constexpr (S != Setting::VanillaMode) {
+        if (entry.hasVanillaValue && IsVanillaModeEnabled()) {
+            return static_cast<Option<S>>(entry.vanillaValue);
+        }
+    }
+    return static_cast<Option<S>>(entry.selectedValue);
 }
 
 inline void setSetting(u32 setting, u32 option) {
@@ -773,7 +940,12 @@ inline void setSetting(u32 setting, u32 option) {
 }
 
 inline u32 getSetting(u32 index) {
-    return settings[index].selectedValue;
+    const SettingEntry &entry = settings[index];
+    if (index != static_cast<u32>(Setting::VanillaMode) && entry.hasVanillaValue &&
+            IsVanillaModeEnabled()) {
+        return entry.vanillaValue;
+    }
+    return entry.selectedValue;
 }
 
 // Persistence in /mkw-selfhost/settings.ini on the SD card or USB drive (see Settings.cc).

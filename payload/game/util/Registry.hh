@@ -211,6 +211,10 @@ enum class EngineClass {
     Mirror = 0x03,
 };
 
+bool IsCombinationValid(Character character, Vehicle vehicle);
+bool IsControllerValid(Controller controller);
+bool IsRaceCourse(Course course);
+
 extern const Course OrderedCourses[0x20];
 
 } // namespace Registry

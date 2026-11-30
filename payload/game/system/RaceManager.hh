@@ -30,6 +30,11 @@ public:
             return m_hasFinished;
         }
 
+        // Race% including laps (decomp RaceManagerPlayer::raceCompletion at +0x0C).
+        f32 raceCompletion() const {
+            return *reinterpret_cast<const f32 *>(reinterpret_cast<const u8 *>(this) + 0x0C);
+        }
+
     private:
         REPLACE void calc();
         void REPLACED(calc)();
@@ -62,6 +67,10 @@ public:
 
     void startCountdown() {
         m_canCountdownStart = true;
+    }
+
+    RaceState state() const {
+        return m_state;
     }
 
     static u8 GetLapCount();

@@ -16,6 +16,14 @@ public:
     const Vec3 *movingRoadVel() const;
     const Vec3 *movingWaterVel() const;
 
+    // Writable for practice tools that need a one-frame drop origin (incoming items).
+    Vec3 &pos() {
+        return m_pos;
+    }
+    const Vec3 &pos() const {
+        return m_pos;
+    }
+
 private:
     u8 _000[0x068 - 0x000];
     Vec3 m_pos;

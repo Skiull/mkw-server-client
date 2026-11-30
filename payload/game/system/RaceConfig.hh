@@ -8,12 +8,18 @@ namespace System {
 
 /// Configuration for the current race.
 ///
-/// For configuration over a set of VS/BT races, see GlobalContext.
+/// For configuration over a set of VS/BT races, see GlobalContext / SectionParams.
 class RaceConfig {
 public:
     RaceConfig();
     virtual ~RaceConfig();
     virtual void dt(s32 type);
+
+    enum class EngineClass {
+        CC50 = 0,
+        CC100 = 1,
+        CC150 = 2,
+    };
 
     enum class GameMode {
         OfflineVS = 1,
@@ -46,6 +52,25 @@ public:
     static_assert(sizeof(Player) == 0xf0);
 
     struct Scenario {
+        bool isVs() const {
+            switch (gameMode) {
+            case GameMode::OfflineVS:
+            case GameMode::TimeAttack:
+                return true;
+            default:
+                return false;
+            }
+        }
+
+        bool isBattle() const {
+            switch (gameMode) {
+            case GameMode::OfflineBT:
+                return true;
+            default:
+                return false;
+            }
+        }
+
         bool mirror() const {
             return modeFlags & 1;
         }
@@ -56,18 +81,29 @@ public:
         u8 localPlayerCount;
         u8 _007[0x008 - 0x007];
         Player players[12];
-        u8 _b48[0xb50 - 0xb48];
+        Registry::Course courseId;
+        EngineClass engineClass;
         GameMode gameMode;
-        u8 _b54[0xb70 - 0xb54];
+        u32 cameraMode;
+        u32 battleType; // 0 balloon, 1 coin
+        u32 cpuMode;
+        u32 itemMode;
+        u8 _b64[0xb70 - 0xb64];
         u32 modeFlags; // 1: mirror, 2: teams, 4: competition
         u8 _b74[0xbec - 0xb74];
-        u8 (*ghostBuffer)[0x2800]; // Raw ghost files (RKG), one per ghost
-
+        u8 (*ghostBuffer)[11][0x2800]; // Raw ghost files (RKG), up to 11 ghosts
     };
     static_assert(sizeof(Scenario) == 0xbf0);
+    static_assert(offsetof(Scenario, battleType) == 0xb58);
 
     Scenario &raceScenario();
+    Scenario &menuScenario();
+    u8 (&ghostBuffers())[2][11][0x2800];
+    void applyEngineClass();
+    // Fill Local/CPU/None player slots for offline VS/BT before character select / race.
+    void applyPlayers();
 
+    REPLACE static RaceConfig *CreateInstance();
     static RaceConfig *Instance();
 
 private:
@@ -75,10 +111,14 @@ private:
 
 public:
     Scenario m_raceScenario;
-    u8 _0c10[0x73f0 - 0x0c10];
+    Scenario m_menuScenario;
+    Scenario m_awardsScenario;
+    u8 m_ghostBuffers[2][11][0x2800];
 
     static RaceConfig *s_instance;
 };
-static_assert(sizeof(RaceConfig) == 0x73f0);
+
+extern "C" void RaceConfigScenario_resetGhostPlayerTypes(RaceConfig::Scenario *self);
+
 
 } // namespace System

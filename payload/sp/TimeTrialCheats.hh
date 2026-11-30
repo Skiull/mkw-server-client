@@ -2,6 +2,7 @@
 
 #include "game/system/RaceConfig.hh"
 
+#include <sp/VanillaTimeTrial.hh>
 #include <sp/settings/Settings.hh>
 
 namespace SP {
@@ -25,12 +26,26 @@ inline bool IsOfflineTimeTrial() {
     return true;
 }
 
+inline bool InstantRestartAllowed() {
+    // Scrapped — soft-reinit / scene reload crashed. Hidden from settings.
+    return false;
+}
+
+inline bool SegmentTimerAllowed() {
+    return IsOfflineTimeTrial() &&
+            Settings::getSetting<Settings::Setting::SegmentTimer>() !=
+            Settings::SegmentTimer::Disabled;
+}
+
 inline bool ItemWheelAllowed() {
     return IsOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::YButton>() == Settings::YButton::ItemWheel;
 }
 
 inline bool SaveStatesAllowed() {
+    if (IsVanillaTimeTrialSession()) {
+        return false;
+    }
     return IsOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::SaveStates>() == Settings::SaveStates::Enabled;
 }
@@ -49,6 +64,11 @@ inline bool HopDodgePracticeAllowed() {
     return IsOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::TAHopDodgePractice>() ==
             Settings::TAHopDodgePractice::Enabled;
+}
+
+inline bool IncomingItemsAllowed() {
+    // Scrapped for now — keep hooks inert even if an old settings.ini had it on.
+    return false;
 }
 
 inline bool NoFallingRoadAllowed() {

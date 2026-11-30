@@ -49,7 +49,6 @@ void RaceManager::Player::calc() {
             shouldUpdateItem = (buttons & KPAD_CL_TRIGGER_ZL) == KPAD_CL_TRIGGER_ZL;
             isLoadButtonPressed = (buttons & KPAD_CL_TRIGGER_ZR) == KPAD_CL_TRIGGER_ZR;
             isPowButtonPressed = (buttons & KPAD_CL_BUTTON_X) == KPAD_CL_BUTTON_X;
-
             break;
         case Registry::Controller::GameCube:
             shouldUpdateItem = (buttons & PAD_BUTTON_Y) == PAD_BUTTON_Y;

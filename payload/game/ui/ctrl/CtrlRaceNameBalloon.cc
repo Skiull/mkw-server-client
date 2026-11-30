@@ -71,7 +71,7 @@ void CtrlRaceNameBalloon::refreshGhostText(u32 playerId) {
     if (index != 0 || scenario.ghostBuffer == nullptr) {
         return;
     }
-    const u8 *header = scenario.ghostBuffer[0];
+    const u8 *header = (*scenario.ghostBuffer)[0];
     if (header[0] != 'R' || header[1] != 'K' || header[2] != 'G' || header[3] != 'D') {
         return;
     }

@@ -26,7 +26,7 @@ static Exchange<StartInfo, Empty> startExchange;
 static Exchange<bool, s32> updateExchange;
 static u8 stack[0x2000 /* 8 KiB */];
 static OSThread thread;
-alignas(0x20) static u8 srcs[2][0x20000 /* 128 KiB */];
+    alignas(0x20) static u8 srcs[2][0x1C000 /* 112 KiB */];
 
 std::optional<FileHandle> ReadOptStorage(const wchar_t *path,
         std::optional<StorageType> storageType) {

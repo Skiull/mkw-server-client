@@ -55,12 +55,8 @@ public:
     void init() override;
 };
 
-class CourseMultiDvdArchive : public MultiDvdArchive {
-public:
-    CourseMultiDvdArchive();
-    ~CourseMultiDvdArchive() override;
-    void init() override;
-};
+// Course archives use the game's CourseMultiDvdArchive via REPLACED(Create).
+// Do not declare an incomplete subclass here (undeclared init broke course loads).
 
 class MenuMultiDvdArchive : public MultiDvdArchive {
 public:

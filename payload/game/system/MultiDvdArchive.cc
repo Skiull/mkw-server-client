@@ -79,7 +79,9 @@ MultiDvdArchive *MultiDvdArchive::Create(ResourceType type) {
     case ResourceType::Race:
         return new RaceMultiDvdArchive;
     case ResourceType::Course:
-        return new CourseMultiDvdArchive;
+        // Use the game's CourseMultiDvdArchive (Absolute C1). Defining our own
+        // conflicts with symbols.txt and left init() undeclared → course load fail.
+        return REPLACED(Create)(type);
     case ResourceType::Menu:
         return new MenuMultiDvdArchive;
     case ResourceType::Font:

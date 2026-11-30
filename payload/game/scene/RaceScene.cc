@@ -2,6 +2,7 @@
 
 #include "game/item/PowManager.hh"
 
+#include <sp/IncomingItems.hh>
 #include <sp/SaveStateManager.hh>
 #include <sp/TimeTrialCheats.hh>
 
@@ -19,6 +20,7 @@ void RaceScene::createSubsystems() {
     // while the subsystems are created, so their flag must be set first.
     SP::ResetPracticeUsed();
     SP::SnapshotLicense();
+    SP::IncomingItems::Reset();
     Item::PowManager::ClearInstance();
     TimeTrialCheats_itemBoxes = SP::ItemBoxesAllowed();
     if (TimeTrialCheats_itemBoxes) {

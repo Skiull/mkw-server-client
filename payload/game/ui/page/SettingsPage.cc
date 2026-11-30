@@ -6,6 +6,7 @@
 
 #include "game/ui/SectionManager.hh"
 
+#include <sp/VanillaTimeTrial.hh>
 #include <sp/settings/Settings.hh>
 
 namespace UI {
@@ -122,7 +123,12 @@ void SettingsPage::onCategoryValueChange(TextUpDownValueControl::TextControl *te
         if (Settings::settings[j].category != category) {
             continue;
         }
-        if (Settings::settings[j].valueCount == 0) {
+        if (Settings::settings[j].valueCount == 0 || Settings::settings[j].hidden) {
+            continue;
+        }
+        // Vanilla Time Trials locks Vanilla Mode — don't offer the toggle.
+        if (SP::IsVanillaTimeTrialSession() &&
+                j == static_cast<u32>(Settings::Setting::VanillaMode)) {
             continue;
         }
         m_settingControls[i].m_id = j << 16 | i;
@@ -211,7 +217,7 @@ u32 SettingsPage::getSheetCount() const {
             if (Settings::settings[j].category != category) {
                 continue;
             }
-            if (Settings::settings[j].valueCount == 0) {
+            if (Settings::settings[j].valueCount == 0 || Settings::settings[j].hidden) {
                 continue;
             }
             settingCount++;
@@ -234,7 +240,7 @@ SettingsPage::CategoryInfo SettingsPage::getCategoryInfo(u32 sheetIndex) const {
             if (Settings::settings[i].category != category) {
                 continue;
             }
-            if (Settings::settings[i].valueCount == 0) {
+            if (Settings::settings[i].valueCount == 0 || Settings::settings[i].hidden) {
                 continue;
             }
             if (settingCount % controlCount == 0) {

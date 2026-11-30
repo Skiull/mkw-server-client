@@ -28,6 +28,14 @@ public:
         return m_sectionParams;
     }
 
+    SectionParams *globalContext() {
+        return m_sectionParams;
+    }
+
+    RegisteredPadManager &registeredPadManager() {
+        return m_registeredPadManager;
+    }
+
     // Frames left before a requested section change starts (Fast Menu Transitions sets it
     // to 1: the "Faster Menu Navigation" code's li r0, 0 at PAL 0x80635670).
     u32 &changeTimer() {

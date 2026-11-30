@@ -54,6 +54,9 @@ public:
         Settings = GoFriendRoom,
         SaveState = Send1,
         LoadState = NoSend1,
+        // Distinct variant names in PauseMenuTimeAttackSP.brctr (sButtonStrings table).
+        SetSegmentEnd = BattleGhost,
+        ClearSegmentEnd = FriendGhostBattle,
     };
 
     virtual void setReplacement(PageId id);
