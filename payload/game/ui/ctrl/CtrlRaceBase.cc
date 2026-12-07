@@ -3,6 +3,8 @@
 #include "CtrlRaceBase.hh"
 
 #include "game/system/RaceConfig.hh"
+#include "game/ui/SectionManager.hh"
+#include "game/ui/page/RacePage.hh"
 
 #include <sp/settings/Settings.hh>
 
@@ -11,6 +13,20 @@ namespace UI {
 CtrlRaceBase::CtrlRaceBase() = default;
 
 CtrlRaceBase::~CtrlRaceBase() = default;
+
+s8 CtrlRaceBase::getPlayerId() const {
+    auto *section = SectionManager::Instance()->currentSection();
+    if (section->id() == SectionId::GhostReplay) {
+        auto *racePage = getPage()->downcast<RacePage>();
+        if (racePage == nullptr) {
+            return -1;
+        } else {
+            return racePage->watchedPlayerId();
+        }
+    }
+
+    return REPLACED(getPlayerId)();
+}
 
 // HUD Labels setting.
 void CtrlRaceBase::calcLabelVisibility(const char *paneName) {

@@ -14,7 +14,7 @@
 #include <sp/storage/Storage.hh>
 
 #include <array>
-#include <optional>
+#include <atomic>
 
 extern "C" {
 #include <revolution.h>
@@ -23,6 +23,9 @@ extern "C" {
 
 namespace UI {
 
+// The thumbnails are decoded by a worker thread, like in the release: three sheets worth of
+// courses (the previous, current and next ones) are kept decoded so that flipping through the
+// sheets is instant, and the game thread never waits for the SD card or the JPEG decoder.
 class CourseSelectPage : public Page {
 public:
     CourseSelectPage();
@@ -32,9 +35,10 @@ public:
 
     PageId getReplacement() override;
     void onInit() override;
+    void onDeinit() override;
     void onActivate() override;
+    void afterCalc() override;
     void onRefocus() override;
-    void beforeCalc() override;
 
     u32 sheetIndex() const;
     u32 lastSelected() const;
@@ -44,19 +48,15 @@ public:
     void refreshSelection(u32 selection);
 
 private:
-    // Quarter-res (~62 KiB total) soft-alloc'd from scene MEM2; never panics on OOM.
-    static constexpr u32 MaxThumbnailWidth = 64;
-    static constexpr u32 MaxThumbnailHeight = 36;
-    static_assert(MaxThumbnailWidth % 8 == 0);
-    static_assert(MaxThumbnailHeight % 4 == 0);
-    static constexpr u8 JdScale = 2;
-    static constexpr u32 ButtonCount = 9;
-    static constexpr u32 PlaneSize = MaxThumbnailHeight * MaxThumbnailWidth;
-    static constexpr u32 ThumbStorageSize = ButtonCount * 3 * PlaneSize;
+    enum class Request {
+        None,
+        Change,
+        Stop,
+    };
 
     struct Context {
         CourseSelectPage *page;
-        u32 buttonIndex;
+        u32 i;
         SP::Storage::FileHandle file;
         u32 offset;
     };
@@ -71,17 +71,28 @@ private:
 
     void onBackCommon(f32 delay);
     void refresh();
-    void requestThumbnailReload();
-    void loadNextThumbnail();
-    JRESULT loadThumbnail(u32 buttonIndex, Sha1 courseSha1);
-    u8 *plane(u32 buttonIndex, u8 channel);
+    bool allocateThumbnailStorage();
+    void freeThumbnailStorage();
+    void loadThumbnails();
+    JRESULT loadThumbnail(u32 i, Sha1 courseSha1);
 
-    static bool EnsureThumbStorage();
+    static void *LoadThumbnails(void *arg);
     static size_t ReadCompressedThumbnail(JDEC *jdec, uint8_t *buffer, size_t size);
     static int WriteUncompressedThumbnail(JDEC *jdec, void *bitmap, JRECT *rect);
 
     template <typename T>
     using H = typename T::template Handler<CourseSelectPage>;
+
+    static constexpr u32 ButtonCount = 9;
+    // Previous sheet, current sheet and next sheet.
+    static constexpr u32 SlotCount = 3 * ButtonCount;
+    // The bundled thumbnails are 240x135.
+    static constexpr u32 MaxThumbnailWidth = 240;
+    static constexpr u32 MaxThumbnailHeight = 136;
+    static_assert(MaxThumbnailWidth % 8 == 0);
+    static_assert(MaxThumbnailHeight % 4 == 0);
+    static constexpr u32 PlaneSize = MaxThumbnailHeight * MaxThumbnailWidth;
+    static_assert(PlaneSize % 0x20 == 0);
 
     MultiControlInputManager m_inputManager;
     CtrlMenuPageTitleText m_pageTitleText;
@@ -102,15 +113,28 @@ private:
     u32 m_sheetCount;
     u32 m_sheetIndex;
     u32 m_lastSelected;
-    std::array<std::array<GXTexObj, 3>, ButtonCount> m_texObjs{};
-    std::array<std::optional<Sha1>, ButtonCount> m_loadedSha1s{};
-    u32 m_thumbLoadIndex = 0;
-    bool m_thumbsDirty = false;
-    u32 m_thumbCooldown = 0;
-    bool m_thumbsEnabled = false;
 
-    // One MEM2 block for all button planes; shared across CourseSelectPage instances.
-    static u8 *s_thumbStorage;
+    // Shared with the worker thread, protected by disabling interrupts.
+    Request m_request = Request::None;
+    std::array<u32, SlotCount> m_databaseIds;
+    std::array<u32, SlotCount> m_courseIds;
+
+    // Written by the worker thread, consumed in afterCalc.
+    std::array<std::atomic<bool>, SlotCount> m_thumbnailChanged;
+    // The buffers and texture objects move between slots, so they're only touched by the worker
+    // thread, except in afterCalc for slots that were flagged as changed.
+    std::array<std::array<u8 *, 3>, SlotCount> m_buffers;
+    std::array<std::array<GXTexObj, 3>, SlotCount> m_texObjs;
+
+    // One MEM2 block holding the three planes of every slot that fits; slots past m_slotCount
+    // have no buffers and are never requested.
+    u8 *m_storage = nullptr;
+    u32 m_slotCount = 0;
+
+    bool m_threadStarted = false;
+    OSThreadQueue m_queue;
+    u8 m_stack[0x5000 /* 20 KiB */];
+    OSThread m_thread;
 };
 
 } // namespace UI

@@ -1,3 +1,6 @@
+// Optimized for size: the payload must stay below the loader at 0x80b00000 (see sp/crtsavres.S).
+#pragma GCC optimize("Os")
+
 #include "RaceMenuPage.hh"
 
 #include "game/system/RaceConfig.hh"
@@ -46,6 +49,9 @@ const B taButtonsSeg[] = {B::Continue1, B::Restart1, B::SaveState, B::LoadState,
 const B taButtonsNoSS[] = {
         B::Continue1, B::Restart1, B::ChangeCourse, B::ChangeCharacter, B::Settings, B::Quit1};
 const B vsButtons[] = {B::Continue1, B::Restart1, B::Settings, B::Quit1};
+const B ghostWatchButtons[] = {B::Continue2, B::Restart3, B::BattleGhost, B::ChangeCourse,
+        B::ChangeCharacter, B::Settings, B::Quit1};
+const B replayButtons[] = {B::ContinueReplay, B::RestartReplay, B::Settings, B::QuitReplay};
 
 bool UseTaButtons() {
     // Vanilla Time Trials session keeps the stock pause menu entirely.
@@ -95,7 +101,19 @@ bool RaceMenuPage::hasSPButtons() {
             buttons == vsButtons;
 }
 
+bool RaceMenuPage::hasReplayButtons() {
+    // Separate from hasSPButtons: these lists show the game's BattleGhost (our SetSegmentEnd id).
+    const ButtonId *buttons = getButtons();
+    return buttons == ghostWatchButtons || buttons == replayButtons;
+}
+
 void RaceMenuPage::onButtonFront(PushButton *button, u32 localPlayerId) {
+    if (hasReplayButtons() && static_cast<ButtonId>(button->m_index) == ButtonId::Settings) {
+        if (IsOfflineRace()) {
+            onSettingsButtonFront(button);
+        }
+        return;
+    }
     if (hasSPButtons()) {
         switch (static_cast<ButtonId>(button->m_index)) {
         case ButtonId::Settings:
@@ -192,6 +210,35 @@ const RaceMenuPage::ButtonId *BtRaceMenuPage::getButtons() {
 
 const char *BtRaceMenuPage::getResFileName() {
     return IsOfflineRace() ? "PauseMenuVSSP" : REPLACED(getResFileName)();
+}
+
+s32 GhostWatchRaceMenuPage::getButtonCount() {
+    return std::size(ghostWatchButtons);
+}
+
+const RaceMenuPage::ButtonId *GhostWatchRaceMenuPage::getButtons() {
+    return ghostWatchButtons;
+}
+
+bool GhostWatchRaceMenuPage::getOptionClosable() {
+    return true;
+}
+
+const char *GhostWatchRaceMenuPage::getResFileName() {
+    return "PauseMenuGhostWatchSP";
+}
+
+s32 ReplayGhostRaceMenuPage::getButtonCount() {
+    return IsOfflineRace() ? static_cast<s32>(std::size(replayButtons))
+                           : REPLACED(getButtonCount)();
+}
+
+const RaceMenuPage::ButtonId *ReplayGhostRaceMenuPage::getButtons() {
+    return IsOfflineRace() ? replayButtons : REPLACED(getButtons)();
+}
+
+const char *ReplayGhostRaceMenuPage::getResFileName() {
+    return IsOfflineRace() ? "PauseMenuReplayTASP" : REPLACED(getResFileName)();
 }
 
 } // namespace UI

@@ -214,6 +214,8 @@ enum class EngineClass {
 bool IsCombinationValid(Character character, Vehicle vehicle);
 bool IsControllerValid(Controller controller);
 bool IsRaceCourse(Course course);
+u32 GetCharacterMessageId(u32 characterId, bool resolveMiiNames);
+const char *GetCharacterPane(u32 characterId);
 
 extern const Course OrderedCourses[0x20];
 

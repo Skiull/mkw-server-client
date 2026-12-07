@@ -8,6 +8,20 @@ enum class PageId {
     None = -0x1,
     Empty = 0x0,
 
+    Bt1pHud = 0x12,
+    Bt2pHud = 0x13,
+    Bt3pHud = 0x14,
+    Bt4pHud = 0x15,
+    AfterVsMenu = 0x22,
+    AfterBtMenu = 0x23,
+    AfterBtFinal = 0x24,
+    ResultRaceUpdate = 0x2F,
+    ResultRaceTotal = 0x30,
+    ResultTeamVSTotal = 0x32,
+    ResultBattleUpdate = 0x33,
+    ResultBattleTotal = 0x34,
+    AwardInterface = 0x3C,
+
     RaceConfirm = 0x4B,
     YesNoPopup = 0x4E,
 

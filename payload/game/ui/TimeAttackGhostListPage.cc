@@ -1,3 +1,6 @@
+// Optimized for size: the payload must stay below the loader at 0x80b00000 (see sp/crtsavres.S).
+#pragma GCC optimize("Os")
+
 #include "TimeAttackGhostListPage.hh"
 
 extern "C" {
@@ -335,8 +338,8 @@ void TimeAttackGhostListPage::refreshLaunchButtons() {
     if (m_chosenCount != 0) {
         MessageInfo info{};
         info.intVals[0] = m_chosenCount;
-        m_raceButton.setMessageAll(10162, &info);
-        m_watchButton.setMessageAll(10163, &info);
+        m_raceButton.setMessageAll(10300, &info);
+        m_watchButton.setMessageAll(10301, &info);
     }
 }
 

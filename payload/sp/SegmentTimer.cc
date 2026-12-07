@@ -1,6 +1,7 @@
 #include "SegmentTimer.hh"
 
 #include "game/kart/KartObjectManager.hh"
+#include "game/system/GameScene.hh"
 #include "game/system/RaceManager.hh"
 
 #include <sp/TimeTrialCheats.hh>
@@ -68,6 +69,12 @@ bool SegmentTimer::CrossingSegmentEnd() {
 void SegmentTimer::Calc() {
     if (!SegmentTimerAllowed()) {
         s_running = false;
+        return;
+    }
+
+    // RacePage keeps calculating under the pause menu, but the race itself stands still (the game
+    // skips calcSubsystems while paused). Hold the elapsed time, and the result flash, with it.
+    if (System::GameScene::IsPaused()) {
         return;
     }
 

@@ -9,9 +9,4 @@ u8 SectionParams::getLocalPlayerCount() const {
     return m_localPlayerCount;
 }
 
-void SectionParams::copyPlayerMiis() {
-    // Vanilla GlobalContext::copyPlayerMiis (same layout / this pointer)
-    reinterpret_cast<void (*)(SectionParams *)>(0x805e39d8)(this);
-}
-
 } // namespace UI

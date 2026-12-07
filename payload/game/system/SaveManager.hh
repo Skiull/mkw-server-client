@@ -71,6 +71,7 @@ public:
     GhostFooter *ghostFooter(u32 i);
     Sha1 courseSHA1(Registry::Course courseId) const;
 
+    void saveLicensesAsync();
     REPLACE void loadGhostHeadersAsync(s32 licenseId, GhostGroup *group);
     REPLACE void loadGhostAsync(s32 licenseId, u32 category, u32 index, u32 courseId);
 
@@ -106,6 +107,8 @@ private:
     void loadGhostHeaders();
     void loadGhosts();
     bool loadGhost(u32 i);
+    void saveGhost(GhostFile *file);
+    static void GetCourseName(Sha1 courseSHA1, char (&courseName)[0x14 * 2 + 1]);
 
     static void *InitGhostsTask(void *arg);
     static void LoadGhostHeadersTask(void *arg);
@@ -134,6 +137,7 @@ private:
 
     static SaveManager *s_instance;
     static const std::array<Sha1, 42> s_courseSHA1s;
+    static const char *s_courseAbbreviations[0x20];
     static u8 s_ghostInitStack[0x8000];
     static OSThread s_ghostInitThread;
 };

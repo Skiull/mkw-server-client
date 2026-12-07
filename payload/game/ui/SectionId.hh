@@ -23,11 +23,15 @@ enum class SectionId {
     Battle2P = 0x29,
     Battle3P = 0x2A,
     Battle4P = 0x2B,
+    TAReplay = 0x2F,
     GhostTA = 0x30,
     GhostTAOnline = 0x31,
     GhostReplayChannel = 0x32,
     GhostReplayDownload = 0x33,
     GhostReplay = 0x34,
+    AwardsGP = 0x35,
+    AwardsVS = 0x36,
+    AwardsBT = 0x38,
 
     TitleFromMenu = 0x41,
 

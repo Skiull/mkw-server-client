@@ -6,7 +6,10 @@
 
 #include <sp/TimeTrialCheats.hh>
 
+#include <cstdio>
 #include <cstring>
+#include <cwchar>
+#include <iterator>
 
 namespace System {
 
@@ -17,7 +20,9 @@ SaveManager *SaveManager::CreateInstance() {
     s_instance = REPLACED(CreateInstance)();
     assert(s_instance);
 
-    auto *heap = RootScene::Instance()->m_heapCollection.mem1;
+    // About 0.9 MiB for MAX_GHOST_COUNT ghosts. Every byte taken from root MEM1 is missing from
+    // the race scene later (Grumble Volcano ran out while loading its effects), so use MEM2.
+    auto *heap = RootScene::Instance()->m_heapCollection.mem2;
     s_instance->m_ghostCount = 0;
     s_instance->m_rawGhostHeaders = new (heap, 0x4) RawGhostHeader[MAX_GHOST_COUNT];
     s_instance->m_ghostFooters = new (heap, 0x4) GhostFooter[MAX_GHOST_COUNT];
@@ -181,15 +186,146 @@ bool SaveManager::loadGhost(u32 i) {
     return RawGhostFile::IsValid((*menuScenario.ghostBuffer)[i], 0x2800);
 }
 
-void SaveManager::SaveGhostAsync(u32 licenseId, u32 type, u32 slot, GhostFile *ghostFile, u32 r8) {
+void SaveManager::SaveGhostAsync(u32 /* licenseId */, u32 /* type */, u32 /* slot */,
+        GhostFile *ghostFile, u32 r8) {
     if (SP::PracticeUsed()) {
         SP_LOG("SaveManager: not saving the ghost, a practice tool was used in this run");
         m_isBusy = false;
         m_result = NandResult::Ok;
         return;
     }
-    REPLACED(SaveGhostAsync)(licenseId, type, slot, ghostFile, r8);
+    // The game's own ghost save must not run: it uses m_ghostCount, m_rawGhostHeaders,
+    // m_ghostFooters and m_ghostIds for its own data, which corrupts the SD ghost list. Ghosts go
+    // to /mkw-sp/ghosts instead, and the license (best times) is saved on its own when asked to.
+    // Only Time Trials save ghosts, not Practice.
+    if (ghostFile && SP::IsVanillaTimeTrialSession()) {
+        saveGhost(ghostFile);
+    }
+    if (r8) {
+        saveLicensesAsync();
+    } else {
+        m_isBusy = false;
+        m_result = NandResult::Ok;
+    }
 }
+
+void SaveManager::saveGhost(GhostFile *file) {
+    if (OSJoinThread(&s_ghostInitThread, nullptr)) {
+        OSDetachThread(&s_ghostInitThread);
+    }
+
+    m_saveGhostResult = false;
+
+    u32 courseId = file->courseId();
+    if (courseId >= s_courseSHA1s.size()) {
+        SP_LOG("SaveManager: not saving the ghost, invalid course 0x%x", courseId);
+        return;
+    }
+    Sha1 courseSha1 = s_courseSHA1s[courseId];
+    SPFooter::OnRaceEnd(courseSha1);
+
+    Time raceTime = file->raceTime();
+    if (raceTime.minutes > 99) {
+        return;
+    }
+
+    auto size = file->write(m_rawGhostFile);
+    if (!size) {
+        SP_LOG("SaveManager: failed to encode the ghost");
+        return;
+    }
+
+    wchar_t path[255 + 1];
+    u32 offset = swprintf(path, std::size(path), L"/mkw-sp/ghosts/");
+
+    char courseName[0x14 * 2 + 1];
+    GetCourseName(courseSha1, courseName);
+    offset += swprintf(path + offset, std::size(path) - offset, L"%s", courseName);
+
+    if (!SP::Storage::CreateDir(path, true)) {
+        SP_LOG("SaveManager: failed to create the ghost directory");
+        return;
+    }
+
+    offset += swprintf(path + offset, std::size(path) - offset, L"/%02um%02us%03u ",
+            raceTime.minutes, raceTime.seconds, raceTime.milliseconds);
+    RawMii mii = file->rawMii();
+    const wchar_t *miiName = mii.name;
+    if (miiName[0] == L'\0') {
+        miiName = L"Player";
+    }
+    offset += swprintf(path + offset, std::size(path) - offset, L"%.*ls",
+            static_cast<int>(std::size(mii.name)), miiName);
+    swprintf(path + offset, std::size(path) - offset, L".rkg");
+
+    if (!SP::Storage::WriteFile(path, m_rawGhostFile, *size, false)) {
+        u32 i;
+        for (i = 0; i < 100; i++) {
+            swprintf(path + offset, std::size(path) - offset, L" %u.rkg", i);
+            if (SP::Storage::WriteFile(path, m_rawGhostFile, *size, false)) {
+                break;
+            }
+        }
+        if (i >= 100) {
+            SP_LOG("SaveManager: failed to write the ghost");
+            return;
+        }
+    }
+
+    m_saveGhostResult = true;
+    SP_LOG("SaveManager: saved the ghost (%u bytes)", *size);
+
+    auto info = SP::Storage::Stat(path);
+    if (info && info->type == SP::Storage::NodeType::File) {
+        initGhost(info->id);
+    }
+}
+
+void SaveManager::GetCourseName(Sha1 courseSHA1, char (&courseName)[0x14 * 2 + 1]) {
+    for (u32 i = 0; i < std::size(s_courseAbbreviations); i++) {
+        if (courseSHA1 == s_courseSHA1s[i]) {
+            snprintf(courseName, std::size(courseName), "%s", s_courseAbbreviations[i]);
+            return;
+        }
+    }
+
+    snprintf(courseName, std::size(courseName), "%s", sha1ToHex(courseSHA1).data());
+}
+
+const char *SaveManager::s_courseAbbreviations[0x20] = {
+        "MC",
+        "MMM",
+        "MG",
+        "GV",
+        "TF",
+        "CM",
+        "DKSC",
+        "WGM",
+        "LC",
+        "DC",
+        "MH",
+        "MT",
+        "BC",
+        "RR",
+        "DDR",
+        "KC",
+        "rPB",
+        "rMC",
+        "rWS",
+        "rDKM",
+        "rYF",
+        "rDH",
+        "rPG",
+        "rDS",
+        "rMC3",
+        "rGV2",
+        "rMR",
+        "rSL",
+        "rBC",
+        "rDKJP",
+        "rBC3",
+        "rSGB",
+};
 
 void SaveManager::RawSave::ReadUnlockFlags(UnlockFlags *flags, u32 licenseId) {
     REPLACED(ReadUnlockFlags)(flags, licenseId);

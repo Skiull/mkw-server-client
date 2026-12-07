@@ -144,36 +144,32 @@ REPLACE void PrintContext_(OSError osError, const OSContext *osContext, u32 dsis
     Exception_Printf_("******** %s ********\n",
             osError < OS_ERROR_MAX ? "EXCEPTION OCCURRED" : "USER HALT");
     Host_PrintMkwSpInfo(Exception_Printf_);
-    Exception_Printf_("Framebuffer: %08XH\n", reinterpret_cast<u32>(sExceptionInfo.framebuffer));
-    Exception_Printf_("--------------------------------\n");
 
+    // The screen only fits about 20 lines, so the location and the trace come first.
     if (sExceptionInfo.displayInfo & EXCEPTION_INFO_MAIN) {
-        Exception_Printf_("---EXCEPTION_INFO_MAIN---\n");
-        Exception_Printf_("-------------------------------- MAIN\n");
         ShowMainInfo_(osError, osContext, dsisr, dar);
     }
-    if (sExceptionInfo.displayInfo & EXCEPTION_INFO_GPR) {
-        Exception_Printf_("---EXCEPTION_INFO_GPR---\n");
-        ShowGPR_(osContext);
+    Exception_Printf_("LR:   %08XH ", osContext->lr);
+    if (!ShowMapInfoSubroutine_(osContext->lr)) {
+        Exception_Printf_("<Symbol not found>\n");
     }
     if (sExceptionInfo.displayInfo & EXCEPTION_INFO_SRR0MAP) {
-        Exception_Printf_("---EXCEPTION_INFO_SRR0MAP---\n");
         ShowSRR0Map_(osContext);
     }
+    if (sExceptionInfo.displayInfo & EXCEPTION_INFO_TRACE) {
+        ShowStackTrace_(sExceptionInfo.sp);
+    }
+    if (sExceptionInfo.displayInfo & EXCEPTION_INFO_GPR) {
+        ShowGPR_(osContext);
+    }
     if (sExceptionInfo.displayInfo & EXCEPTION_INFO_GPRMAP) {
-        Exception_Printf_("---EXCEPTION_INFO_GPRMAP---\n");
         ShowGPRMap_(osContext);
     }
     if (sExceptionInfo.displayInfo & EXCEPTION_INFO_FPR) {
-        Exception_Printf_("---EXCEPTION_INFO_FPR---\n");
         ShowFloat_(osContext);
         Exception_Printf_("MSR:%08XH  FPSCR:%08XH\n", sExceptionInfo.msr, sExceptionInfo.fpscr);
     }
-    if (sExceptionInfo.displayInfo & EXCEPTION_INFO_TRACE) {
-        Exception_Printf_("---EXCEPTION_INFO_TRACE---\n");
-        ShowStackTrace_(sExceptionInfo.sp);
-    }
-
+    Exception_Printf_("Framebuffer: %08XH\n", reinterpret_cast<u32>(sExceptionInfo.framebuffer));
     Exception_Printf_("--------------------------------\n");
 }
 

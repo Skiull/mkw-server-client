@@ -2,6 +2,7 @@
 
 #include "game/item/ItemDirector.hh"
 #include "game/item/PowManager.hh"
+#include "game/system/CourseMap.hh"
 #include "game/system/RaceConfig.hh"
 
 #include <sp/SaveStateManager.hh>
@@ -26,7 +27,7 @@ void RaceManager::Player::calc() {
     // These settings are exclusive to TTs. We check for playerId to prevent unintended behavior
     // from ghosts.
     if (gameMode == System::RaceConfig::GameMode::TimeAttack && m_playerId == 0 &&
-            SP::IsOfflineTimeTrial()) {
+            SP::IsPlayingOfflineTimeTrial()) {
         auto *playerPadProxy = m_padProxy;
         auto buttons = playerPadProxy->currentRaceInputState().rawButtons;
         auto controller = playerPadProxy->pad()->getControllerId();
@@ -80,6 +81,74 @@ void RaceManager::Player::calc() {
             SP::MarkPracticeUsed();
         }
         s_powButtonHeld = isPowButtonPressed;
+    }
+}
+
+void RaceManager::Player::setExtraGhostPadProxy() {
+    m_padProxy = InputManager::Instance()->extraGhostProxy(m_playerId);
+}
+
+void RaceManager::endPlayerRace(u32 playerId) {
+    const auto &raceScenario = RaceConfig::Instance()->raceScenario();
+    if (raceScenario.players[playerId].type == RaceConfig::Player::Type::Ghost) {
+        InputManager::Instance()->endExtraGhostProxy(playerId);
+    }
+
+    REPLACED(endPlayerRace)(playerId);
+}
+
+RaceManager *RaceManager::CreateInstance() {
+    REPLACED(CreateInstance)();
+
+    const auto &raceScenario = RaceConfig::Instance()->raceScenario();
+    for (u32 i = 0; i < raceScenario.playerCount; i++) {
+        if (raceScenario.players[i].type == RaceConfig::Player::Type::Ghost) {
+            s_instance->m_players[i]->setExtraGhostPadProxy();
+        }
+    }
+
+    return s_instance;
+}
+
+MapdataKartPoint *RaceManager::getKartPoint(u32 playerId) {
+    auto *raceConfig = RaceConfig::Instance();
+    if (!raceConfig->isOfflineBattle()) {
+        return REPLACED(getKartPoint)(playerId);
+    }
+
+    const auto &raceScenario = raceConfig->raceScenario();
+    s16 id = playerId;
+    if (raceScenario.spMaxTeamSize >= 2) {
+        id = 0;
+        for (u32 i = 0; i < playerId; i++) {
+            if (raceScenario.players[i].spTeam == raceScenario.players[playerId].spTeam) {
+                id++;
+            }
+        }
+        id = (id + m_battleKartPointStart) % raceScenario.spMaxTeamSize;
+        id += raceScenario.players[playerId].spTeam * raceScenario.spMaxTeamSize;
+    }
+
+    const auto *kartPoint = CourseMap::Instance()->kartPoint();
+    for (u32 i = 0; i < kartPoint->m_numEntries; i++) {
+        if (kartPoint->m_entryAccessors[i]->m_data->id == id) {
+            return kartPoint->m_entryAccessors[i];
+        }
+    }
+    return nullptr;
+}
+
+void RaceManager::getStartTransform(Vec3 *pos, Vec3 *rot, u32 playerId) {
+    if (!RaceConfig::Instance()->isOfflineBattle()) {
+        REPLACED(getStartTransform)(pos, rot, playerId);
+        return;
+    }
+
+    if (auto *kartPoint = getKartPoint(playerId)) {
+        kartPoint->getTransform(pos, rot, 1, 1);
+    } else {
+        *pos = {0.0f, 0.0f, 0.0f};
+        *rot = {1.0f, 0.0f, 0.0f};
     }
 }
 

@@ -28,6 +28,16 @@ void *MEMDestroyExpHeap(MEMHeapHandle heap);
 
 void *MEMAllocFromExpHeapEx(MEMHeapHandle heap, u32 size, int align);
 
+// While non-zero, a failed MEMAllocFromExpHeapEx returns NULL instead of panicking. Only touched
+// through spTryAlloc.
+extern u32 MEMAllocFromExpHeapExNoPanic;
+
+// "root scene mem1", "game scene mem2", ... or "other" (see egg/core/eggSceneManager.cc).
+const char *SP_DescribeHeap(const void *handle);
+
+// Zeroes for heaps that aren't expanded heaps.
+void MEMExGetExpHeapStats(MEMHeapHandle heap, u32 *totalSize, u32 *freeSize, u32 *largestFree);
+
 void MEMFreeToExpHeap(MEMHeapHandle heap, void *memBlock);
 
 void MEMVisitAllocatedForExpHeap(MEMHeapHandle heap, MEMHeapVisitor visitor, u32 userParam);

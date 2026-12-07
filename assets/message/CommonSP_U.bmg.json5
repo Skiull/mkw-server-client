@@ -202,4 +202,129 @@
     "10203": "Practice",
     "10210": "Restart reloads the race as usual.",
     "10211": "Temporarily disabled.",
+
+    // Battle settings (offline battles).
+    "10220": "Battle",
+    "10221": "Team Size",
+    "10222": "FFA",
+    "10223": "2",
+    "10224": "3",
+    "10225": "4",
+    "10226": "6",
+    "10227": "Random",
+    "10228": "Do not play in teams.",
+    "10229": "Limit the team size to 2 players.",
+    "10230": "Limit the team size to 3 players.",
+    "10231": "Limit the team size to 4 players.",
+    "10232": "Limit the team size to 6 players.",
+    "10233": "Choose the team size randomly.",
+
+    "10234": "Solid Ghosts",
+    "10235": "Do not make any ghost solid.",
+    "10236": "Make the watched ghost solid.",
+    "10237": "Make all ghosts solid.",
+    "10238": "Ghost Sound",
+    "10239": "Do not play the sound of any ghost.",
+    "10240": "Play the sound of the watched ghost.",
+    "10241": "Play the sound of all ghosts.",
+    "10242": "Position Tracker",
+    "10243": "Offline VS Only",
+    "10244": "All",
+    "10245": "Show the position tracker in offline VS only.",
+    "10246": "Show the position tracker in offline VS,\nPractice and ghost replays.",
+
+    // Offline battle score (mkw-sp). Here rather than in Race.bmg, which this fork leaves vanilla;
+    // the race controls fall back to Common.
+    // Team score: red, blue, green, yellow, pink, white, outline.
+    "10275": {
+        string: "{color|player 3}{arg integer|0 0}",
+        font: "red",
+    },
+    "10276": {
+        string: "{color|sp blue}{arg integer|0 0}",
+        font: "red",
+    },
+    "10277": {
+        string: "{color|sp green}{arg integer|0 0}",
+        font: "red",
+    },
+    "10278": {
+        string: "{color|player 1}{arg integer|0 0}",
+        font: "red",
+    },
+    "10279": {
+        string: "{color|sp pink}{arg integer|0 0}",
+        font: "red",
+    },
+    "10280": {
+        string: "{arg integer|0 0}",
+        font: "red",
+    },
+    "10281": {
+        string: "{arg integer|0 0}",
+        font: "blue",
+    },
+    // Team score change: red, blue, green, yellow, pink, white, outline.
+    "10399": {
+        string: "{color|player 3}{arg signed integer|0 0}",
+        font: "red",
+    },
+    "10400": {
+        string: "{color|sp blue}{arg signed integer|0 0}",
+        font: "red",
+    },
+    "10401": {
+        string: "{color|sp green}{arg signed integer|0 0}",
+        font: "red",
+    },
+    "10402": {
+        string: "{color|player 1}{arg signed integer|0 0}",
+        font: "red",
+    },
+    "10403": {
+        string: "{color|sp pink}{arg signed integer|0 0}",
+        font: "red",
+    },
+    "10404": {
+        string: "{arg signed integer|0 0}",
+        font: "red",
+    },
+    "10405": {
+        string: "{arg signed integer|0 0}",
+        font: "blue",
+    },
+    // Free-for-all score, local players 1-4.
+    "10410": {
+        string: "{color|player 1}{arg integer|0 0}",
+        font: "red",
+    },
+    "10411": {
+        string: "{color|player 2}{arg integer|0 0}",
+        font: "red",
+    },
+    "10412": {
+        string: "{color|player 3}{arg integer|0 0}",
+        font: "red",
+    },
+    "10413": {
+        string: "{color|player 4}{arg integer|0 0}",
+        font: "red",
+    },
+    // Free-for-all score change, local players 1-4.
+    "10414": {
+        string: "{color|player 1}{arg signed integer|0 0}",
+        font: "red",
+    },
+    "10415": {
+        string: "{color|player 2}{arg signed integer|0 0}",
+        font: "red",
+    },
+    "10416": {
+        string: "{color|player 3}{arg signed integer|0 0}",
+        font: "red",
+    },
+    "10417": {
+        string: "{color|player 4}{arg signed integer|0 0}",
+        font: "red",
+    },
 }

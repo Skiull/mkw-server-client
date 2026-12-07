@@ -151,6 +151,13 @@ pack_select_assets = [
 
 asset_in_files = {
     os.path.join('Scene', 'UI', 'CrashSP.arc.lzma'): sorted(glob.glob("fatal/**/*.*", root_dir="assets", recursive=True)),
+    # Offline battle awards (mkw-sp), loaded instead of AwardSP by MultiDvdArchive::load so the
+    # GP and VS awards keep the vanilla layouts.
+    os.path.join('Scene', 'UI', 'AwardBT.arc.lzma'): sorted(glob.glob("award/**/*.json5", root_dir="assets", recursive=True)),
+    # Offline battle only (see MultiDvdArchive::load): balloons colored per player or team
+    os.path.join('Race', 'CommonBT.arc.lzma'): [
+        os.path.join('balloon.brres'),
+    ],
     os.path.join('Scene', 'UI', 'MenuSingleSP.arc.lzma'): [
         # Explanation text with 2 lines
         os.path.join('bg', 'blyt', 'obi_bottom.brlyt.json5'),
@@ -369,6 +376,8 @@ asset_in_files = {
         os.path.join('button', 'ctrl', 'PauseMenuTimeAttackSPNoSS.brctr.json5'),
         os.path.join('button', 'ctrl', 'PauseMenuTimeAttackSPSeg.brctr.json5'),
         os.path.join('button', 'ctrl', 'PauseMenuVSSP.brctr.json5'),
+        os.path.join('button', 'ctrl', 'PauseMenuGhostWatchSP.brctr.json5'),
+        os.path.join('button', 'ctrl', 'PauseMenuReplayTASP.brctr.json5'),
         os.path.join('bg', 'ctrl', 'RaceObiInstructionText.brctr.json5'),
         # Our own arrow texture: Race.szs has none for the settings arrows
         os.path.join('control', 'timg', 'tt_yajirushi_type1.tpl'),
@@ -498,6 +507,23 @@ asset_in_files = {
         os.path.join('game_image', 'timg', 'basic_trigger_l_on.tpl'),
         os.path.join('game_image', 'timg', 'basic_trigger_r_off.tpl'),
         os.path.join('game_image', 'timg', 'basic_trigger_r_on.tpl'),
+        # Offline battle score (mkw-sp), renamed so online battle keeps the vanilla layouts
+        os.path.join('game_image', 'anim', 'battle_total_point_sp_off.brlan.json5'),
+        os.path.join('game_image', 'anim', 'battle_total_point_sp_on.brlan.json5'),
+        os.path.join('game_image', 'anim', 'battle_total_point_sp_stop.brlan.json5'),
+        os.path.join('game_image', 'blyt', 'battle_point_set_position_sp.brlyt.json5'),
+        os.path.join('game_image', 'blyt', 'battle_point_sp.brlyt.json5'),
+        os.path.join('game_image', 'blyt', 'battle_total_point_sp.brlyt.json5'),
+        os.path.join('game_image', 'ctrl', 'BattleAddPointSP.brctr.json5'),
+        os.path.join('game_image', 'ctrl', 'BattlePointSP.brctr.json5'),
+        os.path.join('game_image', 'ctrl', 'BattleTotalPointSP.brctr.json5'),
+        # Offline team battle totals (mkw-sp)
+        os.path.join('result', 'anim', 'common_w204_result_team_position_sp.brlan.json5'),
+        os.path.join('result', 'anim', 'team_point_position_sp.brlan.json5'),
+        os.path.join('result', 'blyt', 'common_w204_team_sp.brlyt.json5'),
+        os.path.join('result', 'blyt', 'team_point_sp.brlyt.json5'),
+        os.path.join('result', 'ctrl', 'ResultTeamPointSP.brctr.json5'),
+        os.path.join('result', 'ctrl', 'ResultTeamSP.brctr.json5'),
     ],
 }
 
@@ -525,6 +551,11 @@ for language in LANGUAGES:
         # Our messages (CommonSP) in races too, e.g. "LR" on the results screens.
         os.path.join('message', f'Common_{language}.bmg.json5'),
         os.path.join('message', f'Menu_{language}.bmg.json5'),
+    ]
+    asset_in_files[os.path.join('Scene', 'UI', f'AwardBT_{language}.arc.lzma')] = [
+        os.path.join('message', f'Common_{language}.bmg.json5'),
+        os.path.join('message', f'Menu_{language}.bmg.json5'),
+        os.path.join('message', f'Race_{language}.bmg.json5'),
     ]
     asset_in_files[os.path.join('Scene', 'UI', f'TitleSP_{language}.arc.lzma')] = [
         os.path.join('message', f'Common_{language}.bmg.json5'),
@@ -730,6 +761,9 @@ if args.debug:
     profile_cflags['DEBUG'] += ['-DDEBUG']
     common_cflags += ['-g', '-O0']
     common_ccflags += ['-g', '-O0']
+# The payload sits below the MEM1 arena (OSSetMEM1ArenaLo(Payload_getEnd())), so its size comes
+# straight out of the game heap; unoptimized it barely fits below the loader at 0x80b00000.
+target_cflags['payload'].append('-Os')
 if args.local_mkw_server:
     common_cflags.append("-DLOCAL_MKW_SERVER")
     common_ccflags.append("-DLOCAL_MKW_SERVER")
@@ -887,6 +921,7 @@ code_in_files = {
         os.path.join('common', 'TQuat.S'),
         os.path.join('common', 'TQuat.cc'),
         os.path.join('common', 'TVec3.S'),
+        os.path.join('common', 'Strcpy.c'),
         os.path.join('common', 'TVec3.cc'),
         os.path.join('common', 'VI.cc'),
         os.path.join('vendor', 'arith64.c'),

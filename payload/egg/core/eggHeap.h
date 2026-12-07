@@ -18,6 +18,8 @@ void EGG_Heap_free(void *memBlock, EGG_Heap *heap);
 
 void *spAlloc(size_t size, s32 align, EGG_Heap *heap);
 
+void *spTryAlloc(size_t size, s32 align, EGG_Heap *heap);
+
 void *spAllocArray(size_t count, size_t size, s32 align, EGG_Heap *heap);
 
 void spFree(void *memBlock);

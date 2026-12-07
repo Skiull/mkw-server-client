@@ -26,19 +26,29 @@ inline bool IsOfflineTimeTrial() {
     return true;
 }
 
+// An offline Time Trial that the player drives, not a ghost replay (where player 0 is a ghost).
+// The practice tools only make sense, and only work, there.
+inline bool IsPlayingOfflineTimeTrial() {
+    if (!IsOfflineTimeTrial()) {
+        return false;
+    }
+    const auto &scenario = System::RaceConfig::Instance()->raceScenario();
+    return scenario.players[0].type == System::RaceConfig::Player::Type::Local;
+}
+
 inline bool InstantRestartAllowed() {
     // Scrapped — soft-reinit / scene reload crashed. Hidden from settings.
     return false;
 }
 
 inline bool SegmentTimerAllowed() {
-    return IsOfflineTimeTrial() &&
+    return IsPlayingOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::SegmentTimer>() !=
             Settings::SegmentTimer::Disabled;
 }
 
 inline bool ItemWheelAllowed() {
-    return IsOfflineTimeTrial() &&
+    return IsPlayingOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::YButton>() == Settings::YButton::ItemWheel;
 }
 
@@ -46,22 +56,22 @@ inline bool SaveStatesAllowed() {
     if (IsVanillaTimeTrialSession()) {
         return false;
     }
-    return IsOfflineTimeTrial() &&
+    return IsPlayingOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::SaveStates>() == Settings::SaveStates::Enabled;
 }
 
 inline bool ItemBoxesAllowed() {
-    return IsOfflineTimeTrial() &&
+    return IsPlayingOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::TAItemBoxes>() == Settings::TAItemBoxes::Enabled;
 }
 
 inline bool LongerTCsAllowed() {
-    return IsOfflineTimeTrial() &&
+    return IsPlayingOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::TALongerTCs>() == Settings::TALongerTCs::Enabled;
 }
 
 inline bool HopDodgePracticeAllowed() {
-    return IsOfflineTimeTrial() &&
+    return IsPlayingOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::TAHopDodgePractice>() ==
             Settings::TAHopDodgePractice::Enabled;
 }
@@ -72,20 +82,20 @@ inline bool IncomingItemsAllowed() {
 }
 
 inline bool NoFallingRoadAllowed() {
-    return IsOfflineTimeTrial() &&
+    return IsPlayingOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::TANoFallingRoad>() ==
             Settings::TANoFallingRoad::Enabled;
 }
 
 inline bool NoLapIncreaseAllowed() {
-    return IsOfflineTimeTrial() &&
+    return IsPlayingOfflineTimeTrial() &&
             Settings::getSetting<Settings::Setting::TANoLapIncrease>() ==
             Settings::TANoLapIncrease::Enabled;
 }
 
 // Grid spot and grid size for the player's start, or false for the normal Time Trial start.
 inline bool StartingSpotChanged(u32 *spot, u32 *layout) {
-    if (!IsOfflineTimeTrial()) {
+    if (!IsPlayingOfflineTimeTrial()) {
         return false;
     }
     u32 s = Settings::getSetting<Settings::Setting::TAStartingSpot>();

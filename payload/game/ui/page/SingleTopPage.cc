@@ -1,3 +1,6 @@
+// Optimized for size: the payload must stay below the loader at 0x80b00000 (see sp/crtsavres.S).
+#pragma GCC optimize("Os")
+
 // See LICENSE-mkw-sp
 
 #include "SingleTopPage.hh"
@@ -170,6 +173,8 @@ void SingleTopPage::onBTButtonFront(PushButton *button, u32 /* localPlayerId */)
     auto *section = SectionManager::Instance()->currentSection();
     section->page<PageId::CourseSelect>()->filter();
 
+    // Vanilla order: Balloon / Coin / Rules (BattleModeSelect), then the characters. The rules
+    // (BattleSetting) are opened from there and return to it.
     auto *battleModeSelectPage = section->page<PageId::BattleModeSelect>();
     assert(battleModeSelectPage);
     battleModeSelectPage->prevId() = PageId::SingleTop;

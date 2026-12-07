@@ -3,6 +3,7 @@
 #include <Common.hh>
 
 #include "game/system/InputManager.hh"
+#include "game/system/MapdataKartPoint.hh"
 
 namespace System {
 
@@ -26,6 +27,15 @@ public:
             return m_maxLap;
         }
 
+        u8 rank() const {
+            return m_rank;
+        }
+
+        // Points scored in battles (balloons popped or coins collected).
+        u16 battleScore() const {
+            return m_battleScore;
+        }
+
         bool hasFinished() const {
             return m_hasFinished;
         }
@@ -35,13 +45,19 @@ public:
             return *reinterpret_cast<const f32 *>(reinterpret_cast<const u8 *>(this) + 0x0C);
         }
 
+        void setExtraGhostPadProxy();
+
     private:
         REPLACE void calc();
         void REPLACED(calc)();
 
         u8 _00[0x08 - 0x00];
         u8 m_playerId;
-        u8 _09[0x26 - 0x09];
+        u8 _09[0x20 - 0x09];
+        u8 m_rank;
+        u8 _21[0x22 - 0x21];
+        u16 m_battleScore;
+        u8 _24[0x26 - 0x24];
         u8 m_maxLap;
         u8 _27[0x38 - 0x27];
         u32 _pad0 : 30;
@@ -79,8 +95,21 @@ public:
         return s_instance;
     }
 
+    static RaceManager *REPLACED(CreateInstance)();
+    static REPLACE RaceManager *CreateInstance();
+
 private:
     void calc();
+
+    void REPLACED(endPlayerRace)(u32 playerId);
+    REPLACE void endPlayerRace(u32 playerId);
+
+    // Offline battles: free-for-all or our teams (spTeam) instead of the vanilla red/blue start
+    // points (from mkw-sp).
+    MapdataKartPoint *REPLACED(getKartPoint)(u32 playerId);
+    REPLACE MapdataKartPoint *getKartPoint(u32 playerId);
+    void REPLACED(getStartTransform)(Vec3 *pos, Vec3 *rot, u32 playerId);
+    REPLACE void getStartTransform(Vec3 *pos, Vec3 *rot, u32 playerId);
 
     u8 _00[0x0c - 0x00];
     Player **m_players;
@@ -93,7 +122,8 @@ private:
 
     // Begins counting when race countdown starts
     u32 m_countdownTimer;
-    u8 _24[0x28 - 0x24];
+    u8 m_battleKartPointStart;
+    u8 _25[0x28 - 0x25];
     RaceState m_state;
     bool m_introWasSkipped;
     bool m_spectatorMode;

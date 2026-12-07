@@ -23,7 +23,9 @@ protected:
 
 
 public:
-    s8 getPlayerId() const;
+    s8 REPLACED(getPlayerId)() const;
+    // In ghost replays, the HUD follows the watched racer (from mkw-sp).
+    REPLACE s8 getPlayerId() const;
     // Hides the pane if the HUD Labels setting is "Hide" (or with 3-4 local players).
     void setPaneColor(const char *pane, bool teamColors);
     void calcLabelVisibility(const char *pane);

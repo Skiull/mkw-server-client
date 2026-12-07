@@ -126,4 +126,87 @@ private:
 };
 static_assert(sizeof(PadProxy) == 0xd8);
 
+class DummyPad : public Pad {
+public:
+    DummyPad();
+    ~DummyPad() override;
+
+protected:
+    void process(RaceInputState &raceInputState, UIInputState &uiInputState) override;
+};
+
+class GhostPad : public Pad {
+public:
+    GhostPad();
+    ~GhostPad() override;
+
+protected:
+    void process(RaceInputState &raceInputState, UIInputState &uiInputState) override;
+
+private:
+    u8 _90[0xa8 - 0x90];
+};
+static_assert(sizeof(GhostPad) == 0xa8);
+
+class GhostPadProxy : public PadProxy {
+public:
+    GhostPadProxy();
+    ~GhostPadProxy() override;
+
+    void setPad(GhostPad *pad, const void *inputs, bool driftIsAuto);
+    void init();
+    void start();
+    void end();
+
+private:
+    u8 _d8[0xe4 - 0xd8];
+    bool m_isLocked;
+    u8 _e5[0xec - 0xe5];
+};
+static_assert(sizeof(GhostPadProxy) == 0xec);
+
+// Like mkw-sp: the game only has 4 ghost pads (shared with the local players), and always reads
+// the first ghost file. Every ghost gets its own pad and proxy (indexed by player id) instead,
+// so several ghosts can be raced or watched at once.
+class InputManager {
+public:
+    GhostPadProxy *ghostProxy(u32 i);
+    GhostPadProxy *extraGhostProxy(u32 i);
+
+    void setGhostPad(u32 i, const void *ghostInputs, bool driftIsAuto);
+
+    void REPLACED(reset)();
+    REPLACE void reset();
+    void REPLACED(calcPads)(bool isPaused);
+    REPLACE void calcPads(bool isPaused);
+    void REPLACED(calc)();
+    REPLACE void calc();
+    void REPLACED(initGhostProxies)();
+    REPLACE void initGhostProxies();
+    void REPLACED(startGhostProxies)();
+    REPLACE void startGhostProxies();
+    void endExtraGhostProxy(u32 playerId);
+    void REPLACED(endGhostProxies)();
+    REPLACE void endGhostProxies();
+
+    static REPLACE InputManager *CreateInstance();
+    static InputManager *Instance();
+
+private:
+    InputManager();
+
+    u8 _0000[0x0004 - 0x0000];
+    GhostPadProxy m_ghostProxies[4];
+    u8 _03b4[0x1690 - 0x03b4];
+    DummyPad m_dummyPad;
+    u8 _1720[0x4154 - 0x1720];
+    bool m_isPaused;
+    u8 _4155[0x415c - 0x4155];
+    GhostPad *m_extraGhostPads;         // Added
+    GhostPadProxy *m_extraGhostProxies; // Added
+
+    static InputManager *s_instance;
+};
+static_assert(sizeof(InputManager) == 0x415c + sizeof(void *) * 2);
+
 } // namespace System

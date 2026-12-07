@@ -1,3 +1,6 @@
+// Optimized for size: the payload must stay below the loader at 0x80b00000 (see sp/crtsavres.S).
+#pragma GCC optimize("Os")
+
 // See LICENSE-mkw-sp
 
 #include "SettingsPage.hh"

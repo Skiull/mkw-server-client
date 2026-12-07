@@ -2,17 +2,24 @@
 
 #include "Section.hh"
 
+#include "game/system/RaceConfig.hh"
+#include "game/ui/AwardPage.hh"
 #include "game/ui/GhostManagerPage.hh"
 #include "game/ui/TimeAttackGhostListPage.hh"
 #include "game/ui/page/CourseSelectPage.hh"
 #include "game/ui/page/LeaderboardPage.hh"
 #include "game/ui/page/PackSelectPage.hh"
 #include "game/ui/page/ReplayListPage.hh"
+#include "game/ui/page/ResultTeamTotalPage.hh"
 #include "game/ui/page/SettingsPage.hh"
 #include "game/ui/page/SingleTopPage.hh"
 #include "game/ui/page/WifiMenuTopPage.hh"
 
 namespace UI {
+
+static bool isOfflineBattleSection(SectionId id) {
+    return id >= SectionId::Battle1P && id <= SectionId::Battle4P;
+}
 
 Page *Section::page(PageId pageId) {
     const auto id = static_cast<size_t>(pageId);
@@ -60,6 +67,15 @@ void Section::addPage(PageId pageId) {
             {SectionId::Multi, PageId::RaceCourseSelect},
             {SectionId::Multi, PageId::BattleCupSelect},
             {SectionId::Multi, PageId::BattleCourseSelect},
+            // Offline battles use the race results instead (see RacePage::getReplacement).
+            {SectionId::Battle1P, PageId::ResultBattleUpdate},
+            {SectionId::Battle1P, PageId::ResultBattleTotal},
+            {SectionId::Battle2P, PageId::ResultBattleUpdate},
+            {SectionId::Battle2P, PageId::ResultBattleTotal},
+            {SectionId::Battle3P, PageId::ResultBattleUpdate},
+            {SectionId::Battle3P, PageId::ResultBattleTotal},
+            {SectionId::Battle4P, PageId::ResultBattleUpdate},
+            {SectionId::Battle4P, PageId::ResultBattleTotal},
             // clang-format on
     };
     for (const auto &deletion : deletions) {
@@ -128,8 +144,25 @@ void Section::addPages(SectionId id) {
             {SectionId::Battle2P, PageId::MenuSettings},
             {SectionId::Battle3P, PageId::MenuSettings},
             {SectionId::Battle4P, PageId::MenuSettings},
+            {SectionId::Battle1P, PageId::ResultRaceUpdate},
+            {SectionId::Battle1P, PageId::ResultRaceTotal},
+            {SectionId::Battle1P, PageId::ResultTeamVSTotal},
+            {SectionId::Battle2P, PageId::ResultRaceUpdate},
+            {SectionId::Battle2P, PageId::ResultRaceTotal},
+            {SectionId::Battle2P, PageId::ResultTeamVSTotal},
+            {SectionId::Battle3P, PageId::ResultRaceUpdate},
+            {SectionId::Battle3P, PageId::ResultRaceTotal},
+            {SectionId::Battle3P, PageId::ResultTeamVSTotal},
+            {SectionId::Battle4P, PageId::ResultRaceUpdate},
+            {SectionId::Battle4P, PageId::ResultRaceTotal},
+            {SectionId::Battle4P, PageId::ResultTeamVSTotal},
             {SectionId::GhostTA, PageId::MenuSettings},
             {SectionId::GhostTAOnline, PageId::MenuSettings},
+            // Ghost watch and replay pause menus (RaceMenuPage.cc)
+            {SectionId::TAReplay, PageId::MenuSettings},
+            {SectionId::GhostReplayChannel, PageId::MenuSettings},
+            {SectionId::GhostReplayDownload, PageId::MenuSettings},
+            {SectionId::GhostReplay, PageId::MenuSettings},
             // Pack/Course select (offline Single path)
             {SectionId::Single, PageId::PackSelect},
             {SectionId::SingleChangeDriver, PageId::PackSelect},
@@ -187,6 +220,17 @@ Page *Section::createPage(PageId pageId) {
         return new TimeAttackGhostListPage;
     case PageId::GhostManager:
         return new GhostManagerPage;
+    case PageId::ResultTeamVSTotal:
+        if (isOfflineBattleSection(m_id)) {
+            return new ResultTeamTotalPage;
+        }
+        return REPLACED(createPage)(pageId);
+    case PageId::AwardInterface:
+        if (m_id == SectionId::AwardsBT &&
+                System::RaceConfig::Instance()->isOfflineBattleAwards()) {
+            return new AwardPage;
+        }
+        return REPLACED(createPage)(pageId);
     default:
         return REPLACED(createPage)(pageId);
     }

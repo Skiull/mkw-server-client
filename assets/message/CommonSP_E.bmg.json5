@@ -202,4 +202,18 @@
     "10203": "Practice",
     "10210": "Restart reloads the race as usual.",
     "10211": "Temporarily disabled.",
+
+    "10234": "Solid Ghosts",
+    "10235": "Do not make any ghost solid.",
+    "10236": "Make the watched ghost solid.",
+    "10237": "Make all ghosts solid.",
+    "10238": "Ghost Sound",
+    "10239": "Do not play the sound of any ghost.",
+    "10240": "Play the sound of the watched ghost.",
+    "10241": "Play the sound of all ghosts.",
+    "10242": "Position Tracker",
+    "10243": "Offline VS Only",
+    "10244": "All",
+    "10245": "Show the position tracker in offline VS only.",
+    "10246": "Show the position tracker in offline VS,\nPractice and ghost replays.",
 }

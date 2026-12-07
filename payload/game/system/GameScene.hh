@@ -34,7 +34,20 @@ public:
 
     static GameScene *Instance();
 
+    // m_isPaused as of the last GameScene::calc. While it is set the game skips calcSubsystems
+    // (so RaceManager::calc and the race timers stand still); anything that counts frames from
+    // UI code (which keeps running under the pause menu) must hold still too.
+    static bool IsPaused() {
+        return s_isPaused;
+    }
+
+    static void ClearPaused() {
+        s_isPaused = false;
+    }
+
 private:
+    static bool s_isPaused;
+
     void REPLACED(setFramerate)(bool is30FPS);
     REPLACE void setFramerate(bool is30FPS);
 

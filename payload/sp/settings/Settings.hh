@@ -16,6 +16,7 @@ enum class Category {
     Sound,
     TimeTrials,
     Practice,
+    Battle,
 };
 
 enum class Setting {
@@ -35,6 +36,7 @@ enum class Setting {
     HUDLabels,
     InputDisplay,
     Speedometer,
+    PositionTracker,
     // Sound
     Volume,
     MusicVolume,
@@ -46,6 +48,8 @@ enum class Setting {
     SaveStates,
     TAGhostTagVisibility,
     TAGhostTagContent,
+    TASolidGhosts,
+    TAGhostSound,
     TAItemBoxes,
     TALongerTCs,
     TAHopDodgePractice,
@@ -56,6 +60,8 @@ enum class Setting {
     InstantRestart,
     SegmentTimer,
     IncomingItems,
+    // Battle (offline only)
+    BTTeamSize,
 };
 
 enum class Ping {
@@ -133,6 +139,13 @@ enum class Speedometer {
     Off,
 };
 
+// The position (1st, 2nd...) shown in the corner of the HUD. Offline VS always has it. All also
+// shows it in Practice and ghost replays, when there is more than one racer.
+enum class PositionTracker {
+    VSOnly,
+    All,
+};
+
 enum class ItemMusic {
     None,
     DamageOnly,
@@ -175,6 +188,20 @@ enum class TAGhostTagContent {
     Time,
     TimeNoLeading,
     Date,
+};
+
+// Which ghosts are drawn solid (not see-through) in Time Trials.
+enum class TASolidGhosts {
+    None,
+    Watched,
+    All,
+};
+
+// Which ghosts can be heard in Time Trials.
+enum class TAGhostSound {
+    None,
+    Watched,
+    All,
 };
 
 // Practice tools ported from the henrymkw/mkw-sp fork (ui-rework-with-practice-features).
@@ -250,6 +277,22 @@ enum class IncomingItems {
     Enabled,
 };
 
+// Offline battles: free-for-all or teams of up to N players (from mkw-sp). Random picks one of
+// the others for each battle session.
+enum class BTTeamSize {
+    FFA,
+    Two,
+    Three,
+    Four,
+    Six,
+    Random,
+};
+
+template <>
+struct OptionType<Setting::BTTeamSize> {
+    using Type = BTTeamSize;
+};
+
 template <>
 struct OptionType<Setting::TANoLapIncrease> {
     using Type = TANoLapIncrease;
@@ -298,6 +341,21 @@ struct OptionType<Setting::TAGhostTagVisibility> {
 template <>
 struct OptionType<Setting::TAGhostTagContent> {
     using Type = TAGhostTagContent;
+};
+
+template <>
+struct OptionType<Setting::TASolidGhosts> {
+    using Type = TASolidGhosts;
+};
+
+template <>
+struct OptionType<Setting::PositionTracker> {
+    using Type = PositionTracker;
+};
+
+template <>
+struct OptionType<Setting::TAGhostSound> {
+    using Type = TAGhostSound;
 };
 
 template <>
@@ -405,6 +463,7 @@ constexpr u32 categoryMessageIds[]{
         10046, // Sound
         10119, // Time Trials (Vanilla Mode + ghost tags)
         10203, // Practice
+        10220, // Battle
         // clang-format on
 };
 
@@ -608,6 +667,22 @@ inline SettingEntry settings[]{
             .vanillaValue = static_cast<u32>(Speedometer::Off),
             .selectedValue = static_cast<u32>(Speedometer::InternalPlus),
         },
+        [static_cast<u32>(Setting::PositionTracker)] =
+        {
+            .category = Category::RaceHUD,
+            .name = magic_enum::enum_name(Setting::PositionTracker),
+            .messageId = 10242,
+            .valueOffset = 0,
+            .defaultValue = static_cast<u32>(PositionTracker::VSOnly),
+            .valueCount = magic_enum::enum_count<PositionTracker>(),
+            .valueNames = magic_enum::enum_names<PositionTracker>().data(),
+            .valueMessageIds = (const s32[]){10243, 10244},
+            .valueExplanationMessageIds = (const s32[]){10245, 10246},
+            .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(PositionTracker::VSOnly),
+            .selectedValue = static_cast<u32>(PositionTracker::VSOnly),
+        },
         // A number: valueNames is null, the messages get the number as an argument.
         [static_cast<u32>(Setting::Volume)] =
         {
@@ -743,6 +818,38 @@ inline SettingEntry settings[]{
             .hasVanillaValue = true,
             .vanillaValue = static_cast<u32>(TAGhostTagContent::Name),
             .selectedValue = static_cast<u32>(TAGhostTagContent::Name),
+        },
+        [static_cast<u32>(Setting::TASolidGhosts)] =
+        {
+            .category = Category::TimeTrials,
+            .name = magic_enum::enum_name(Setting::TASolidGhosts),
+            .messageId = 10234,
+            .valueOffset = 0,
+            .defaultValue = static_cast<u32>(TASolidGhosts::None),
+            .valueCount = magic_enum::enum_count<TASolidGhosts>(),
+            .valueNames = magic_enum::enum_names<TASolidGhosts>().data(),
+            .valueMessageIds = (const s32[]){10129, 10130, 10131},
+            .valueExplanationMessageIds = (const s32[]){10235, 10236, 10237},
+            .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(TASolidGhosts::None),
+            .selectedValue = static_cast<u32>(TASolidGhosts::None),
+        },
+        [static_cast<u32>(Setting::TAGhostSound)] =
+        {
+            .category = Category::TimeTrials,
+            .name = magic_enum::enum_name(Setting::TAGhostSound),
+            .messageId = 10238,
+            .valueOffset = 0,
+            .defaultValue = static_cast<u32>(TAGhostSound::Watched),
+            .valueCount = magic_enum::enum_count<TAGhostSound>(),
+            .valueNames = magic_enum::enum_names<TAGhostSound>().data(),
+            .valueMessageIds = (const s32[]){10129, 10130, 10131},
+            .valueExplanationMessageIds = (const s32[]){10239, 10240, 10241},
+            .hidden = false,
+            .hasVanillaValue = true,
+            .vanillaValue = static_cast<u32>(TAGhostSound::Watched),
+            .selectedValue = static_cast<u32>(TAGhostSound::Watched),
         },
         [static_cast<u32>(Setting::TAItemBoxes)] =
         {
@@ -908,6 +1015,20 @@ inline SettingEntry settings[]{
             .vanillaValue = static_cast<u32>(IncomingItems::Disabled),
             .selectedValue = static_cast<u32>(IncomingItems::Disabled),
         },
+        [static_cast<u32>(Setting::BTTeamSize)] =
+        {
+            .category = Category::Battle,
+            .name = magic_enum::enum_name(Setting::BTTeamSize),
+            .messageId = 10221,
+            .valueOffset = 0,
+            .defaultValue = static_cast<u32>(BTTeamSize::Six),
+            .valueCount = magic_enum::enum_count<BTTeamSize>(),
+            .valueNames = magic_enum::enum_names<BTTeamSize>().data(),
+            .valueMessageIds = (const s32[]){10222, 10223, 10224, 10225, 10226, 10227},
+            .valueExplanationMessageIds = (const s32[]){10228, 10229, 10230, 10231, 10232, 10233},
+            .hidden = false,
+            .selectedValue = static_cast<u32>(BTTeamSize::Six),
+        },
         // clang-format on
 };
 
@@ -917,6 +1038,9 @@ inline void setSetting(Option<S> option) {
 }
 
 inline bool IsVanillaModeEnabled() {
+    if (SP::IsGhostReplay()) {
+        return false;
+    }
     if (SP::IsVanillaTimeTrialSession()) {
         return true;
     }
