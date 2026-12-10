@@ -7,7 +7,9 @@
 # DOL .text start (0x800072C0)
 0x80008ef0 RKSystem_main
 0x80009194 RKSystem_initialize
+0x80008ef0 RkSystem_main
 0x80009194 _ZN6System8RkSystem10initializeEv
+0x8000951c RkSystem_run
 0x8000951c RKSystem_run
 0x80009820 EGG_ConfigurationData_onBeginFrame
 0x80009844 SceneManager_changeSiblingScene
