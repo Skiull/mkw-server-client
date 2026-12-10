@@ -17,13 +17,13 @@ void REPLACED(DWC_InitFriendsMatch)(void *unused, DWCAccUserData *userdata, int 
 }
 
 // 0x800ec764
-EXTERN_C void DWC_CreateFriendKeyToken(DWCFriendData *dest, u32 unused, u64 friendCode);
+extern "C" void DWC_CreateFriendKeyToken(DWCFriendData *dest, u32 unused, u64 friendCode);
 
 // 0x800ce190 — returns DWC friend-presence status; writes game StatusData into statusData.
-EXTERN_C u8 DWC_GetFriendStatusData(const DWCFriendData *friendData, char *statusData, int *size);
+extern "C" u8 DWC_GetFriendStatusData(const DWCFriendData *friendData, char *statusData, int *size);
 
 // 0x800ce24c
-EXTERN_C BOOL DWC_SetOwnStatusData(const char *statusData, u32 size);
+extern "C" BOOL DWC_SetOwnStatusData(const char *statusData, u32 size);
 
 // 0x800eb870
-EXTERN_C BOOL DWC_IsBuddyFriendData(const DWCFriendData *friendData);
+extern "C" BOOL DWC_IsBuddyFriendData(const DWCFriendData *friendData);
