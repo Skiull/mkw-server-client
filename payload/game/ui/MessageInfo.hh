@@ -4,6 +4,8 @@
 
 #include <Common.hh>
 
+#include "game/system/Mii.hh"
+
 namespace UI {
 
 struct MessageInfo {
