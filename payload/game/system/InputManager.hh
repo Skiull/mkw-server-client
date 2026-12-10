@@ -17,6 +17,7 @@ enum {
     Brake = 1 << 1,
     Item = 1 << 2,
     Drift = 1 << 3,
+    BrakeDrift = 1 << 4, // Added
     LookBackwards = 1 << 5,
 };
 
@@ -66,7 +67,7 @@ struct RaceInputState {
 
     u16 _04 : 10;
     bool lookBackwards : 1;
-    bool _04_11 : 1;
+    bool brakeDrift : 1;
     bool drift : 1;
     bool item : 1;
     bool brake : 1;
@@ -94,7 +95,7 @@ public:
     virtual void dt(s32 type);
 
 protected:
-    virtual void process(RaceInputState &raceInputState, UIInputState &uiInputState);
+    virtual void process(RaceInputState &raceInputState, UIInputState &uiInputState) = 0;
 
 public:
     virtual Registry::Controller getControllerId() const;
@@ -111,6 +112,12 @@ public:
     virtual void vf_3c();
     virtual void vf_40();
     virtual void vf_44();
+
+protected:
+    void processSimplified(RaceInputState &raceInputState, bool isPressed);
+
+public:
+    void calc();
 
 private:
     RaceInputState m_currentRaceInputState;
@@ -280,8 +287,8 @@ private:
     GhostPadProxy m_ghostProxies[4];
     u8 _0764[0x1690 - 0x0764];
     DummyPad m_dummyPad;
-    WiiPad m_wiiPads[4];
-    GCPad m_gcPads[4];
+    u8 m_wiiPads[4][0x920]; // WiiPad[4]
+    u8 m_gcPads[4][0xb0]; // GCPad[4]
     u8 _3e60[0x4154 - 0x3e60];
     bool m_isPaused;
     u8 _4155[0x415c - 0x4155];
