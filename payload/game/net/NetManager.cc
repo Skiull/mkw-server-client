@@ -82,10 +82,6 @@ void NetManager::initReplayMMInfo(u8 myAid) {
     }
 }
 
-const MatchMakingInfo &NetManager::currentMMInfo() const {
-    return m_matchMakingInfos[m_currMMInfo];
-}
-
 u32 NetManager::numAids() const {
     return currentMMInfo().numAids;
 }
