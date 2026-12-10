@@ -3,6 +3,8 @@
 
 #include "game/net/NetManager.hh"
 #include "game/system/RaceConfig.hh"
+#include "game/ui/SectionManager.hh"
+#include "game/ui/TeamColors.hh"
 #include "game/ui/page/RacePage.hh"
 
 #include <sp/TimeTrialCheats.hh>
@@ -64,14 +66,13 @@ void CtrlRaceNameBalloon::refreshGhostText(u32 playerId) {
     if (content == Settings::TAGhostTagContent::Name) {
         return;
     }
-    // Player 0 is the ghost in a replay, otherwise the first ghost races as player 1. The game
-    // keeps one ghost file per race.
+    // Player 0 is the first ghost in a replay, otherwise the ghosts race from player 1.
     bool isReplay = scenario.players[0].type == System::RaceConfig::Player::Type::Ghost;
     u32 index = isReplay ? playerId : playerId - 1;
-    if (index != 0 || scenario.ghostBuffer == nullptr) {
+    if (scenario.ghostBuffer == nullptr || index >= std::size(*scenario.ghostBuffer)) {
         return;
     }
-    const u8 *header = scenario.ghostBuffer[0];
+    const u8 *header = (*scenario.ghostBuffer)[index];
     if (header[0] != 'R' || header[1] != 'K' || header[2] != 'G' || header[3] != 'D') {
         return;
     }
@@ -99,25 +100,96 @@ void CtrlRaceNameBalloon::calcSelf() {
     if (!getVisible() || !SP::IsOfflineTimeTrial()) {
         return;
     }
+    auto *racePage = RacePage::Instance();
+    if (racePage == nullptr) {
+        return;
+    }
+    // The camera follows a newly watched racer 1 frame late: hide the tags for that frame.
+    u32 lastWatchedPlayerId = racePage->lastWatchedPlayerId();
+    if (racePage->watchedPlayerId() != lastWatchedPlayerId) {
+        setVisible(false);
+        return;
+    }
     switch (Settings::getSetting<Settings::Setting::TAGhostTagVisibility>()) {
     case Settings::TAGhostTagVisibility::None:
         setVisible(false);
         break;
-    case Settings::TAGhostTagVisibility::Watched: {
-        auto *racePage = RacePage::Instance();
-        if (racePage != nullptr && static_cast<u32>(m_playerId) != racePage->watchedPlayerId()) {
-            setVisible(false);
-        }
+    case Settings::TAGhostTagVisibility::Watched:
+        setVisible(static_cast<u32>(m_playerId) == lastWatchedPlayerId);
         break;
-    }
     default:
         break;
     }
 }
 
+BalloonManager::BalloonManager() : m_namePositions(new Vec3[12]) {}
+
+BalloonManager::~BalloonManager() = default;
+
+void BalloonManager::dt(s32 type) {
+    if (type > 0) {
+        delete this;
+    } else {
+        this->~BalloonManager();
+    }
+}
+
+void BalloonManager::init(u8 localPlayerId) {
+    m_localPlayerId = localPlayerId;
+    for (size_t i = 0; i < std::size(m_playerIds); i++) {
+        m_playerIds[i] = -1;
+    }
+    for (size_t i = 0; i < std::size(m_nameIsEnabled); i++) {
+        m_nameIsEnabled[i] = false;
+    }
+}
+
+void BalloonManager::addNameControl(CtrlRaceNameBalloon * /* nameControl */) {
+    m_nameCount++;
+}
+
+const char *CtrlRaceResult::getFileName() {
+    auto sectionId = SectionManager::Instance()->currentSection()->id();
+    if (sectionId >= SectionId::Battle1P && sectionId <= SectionId::Battle4P) {
+        return "ResultVS";
+    }
+    return REPLACED(getFileName)();
+}
+
 void CtrlRaceResult::refreshRankIconsColor(u32 rank, u32 playerId) {
     REPLACED(refreshRankIconsColor)(rank, playerId);
     showLoungeRank(*this, m_mainLayout.findPaneByName(RANK_PANES[0]), playerId);
+
+    // Offline team battles: color the row with the player's team (from mkw-sp).
+    auto *raceConfig = System::RaceConfig::Instance();
+    const auto &raceScenario = raceConfig->raceScenario();
+    if (!raceConfig->isOfflineBattle() || raceScenario.spMaxTeamSize < 2) {
+        return;
+    }
+    nw4r::lyt::Pane *pane;
+    if (raceScenario.players[playerId].type == System::RaceConfig::Player::Type::Local) {
+        m_animator.setAnimation(4, 4, 0.0f);
+        pane = m_mainLayout.findPaneByName("select_base");
+    } else {
+        pane = m_mainLayout.findPaneByName("team_color_c");
+        if (pane) {
+            pane->m_alpha = 150;
+        }
+    }
+    if (!pane) {
+        return;
+    }
+    pane->m_visible = true;
+    if (auto *material = pane->getMaterial()) {
+        auto color = TeamColors::Get(raceScenario.players[playerId].spTeam);
+        material->tevColors[0] = {color.r, color.g, color.b, color.a};
+        material->tevColors[1] = {color.r, color.g, color.b, color.a};
+    }
 }
 
 } // namespace UI
+
+// Called from CtrlRaceNameBalloon.S.
+extern "C" u32 Settings_GetTAGhostTagVisibility() {
+    return static_cast<u32>(Settings::getSetting<Settings::Setting::TAGhostTagVisibility>());
+}

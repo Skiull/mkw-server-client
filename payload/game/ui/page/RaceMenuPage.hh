@@ -54,6 +54,9 @@ public:
         Settings = GoFriendRoom,
         SaveState = Send1,
         LoadState = NoSend1,
+        // Distinct variant names in PauseMenuTimeAttackSP.brctr (sButtonStrings table).
+        SetSegmentEnd = BattleGhost,
+        ClearSegmentEnd = FriendGhostBattle,
     };
 
     virtual void setReplacement(PageId id);
@@ -65,11 +68,13 @@ public:
 
     // Called by the Settings page when it opens.
     static void OnSettingsActivated();
+    static bool IsLastMatch();
 
 private:
     bool hasSPButtons();
     void REPLACED(onButtonFront)(PushButton *button, u32 localPlayerId);
     REPLACE void onButtonFront(PushButton *button, u32 localPlayerId);
+    bool hasReplayButtons();
     void onSettingsButtonFront(PushButton *button);
 
     u8 _044[0x344 - 0x044];
@@ -128,5 +133,38 @@ private:
     u8 _044[0x344 - 0x044];
 };
 static_assert(sizeof(BtRaceMenuPage) == sizeof(RaceMenuPage));
+
+// Watching ghosts from the ghost list (the GhostReplay section), like mkw-sp: Settings, Change
+// Course and Change Character.
+class GhostWatchRaceMenuPage : public Page {
+public:
+    using ButtonId = RaceMenuPage::ButtonId;
+
+    REPLACE s32 getButtonCount();
+    REPLACE const ButtonId *getButtons();
+    REPLACE bool getOptionClosable();
+    REPLACE const char *getResFileName();
+
+private:
+    u8 _044[0x344 - 0x044];
+};
+static_assert(sizeof(GhostWatchRaceMenuPage) == sizeof(RaceMenuPage));
+
+// Replays (like the one after a Time Trial), like mkw-sp: Settings.
+class ReplayGhostRaceMenuPage : public Page {
+public:
+    using ButtonId = RaceMenuPage::ButtonId;
+
+    s32 REPLACED(getButtonCount)();
+    REPLACE s32 getButtonCount();
+    const ButtonId *REPLACED(getButtons)();
+    REPLACE const ButtonId *getButtons();
+    const char *REPLACED(getResFileName)();
+    REPLACE const char *getResFileName();
+
+private:
+    u8 _044[0x344 - 0x044];
+};
+static_assert(sizeof(ReplayGhostRaceMenuPage) == sizeof(RaceMenuPage));
 
 } // namespace UI

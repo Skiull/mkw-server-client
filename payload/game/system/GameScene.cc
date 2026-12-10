@@ -16,6 +16,8 @@ u8 Deflicker_disabled = 0;
 
 namespace System {
 
+bool GameScene::s_isPaused = false;
+
 void GameScene::calc() {
     g_frameCount++;
     Deflicker_disabled = Settings::getSetting<Settings::Setting::NoDeflicker>() ==
@@ -26,6 +28,8 @@ void GameScene::calc() {
     UI::CalcReplayQuit();
     SP::FastMenus::Calc();
     REPLACED(calc)();
+    // The game refreshes m_isPaused inside calc (before deciding whether to run calcSubsystems).
+    s_isPaused = m_isPaused;
 }
 
 // FPS Mode setting (from mkw-sp).

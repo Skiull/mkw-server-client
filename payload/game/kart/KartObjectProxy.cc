@@ -18,6 +18,10 @@ Race::Driver *KartObjectProxy::getDriver() {
     return m_accessor->playerModel;
 }
 
+Sound::KartSound *KartObjectProxy::getKartSound() {
+    return m_accessor->sound;
+}
+
 s16 KartObjectProxy::getTimeBeforeRespawn() const {
     return m_accessor->collide->m_timeBeforeRespawn;
 }

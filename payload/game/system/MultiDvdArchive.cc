@@ -1,11 +1,14 @@
 #include "MultiDvdArchive.hh"
 
+#include "game/system/RaceConfig.hh"
 #include "game/system/ResourceManager.hh"
 
 extern "C" {
 #include <revolution.h>
 #include <stdio.h>
 }
+
+#include <string_view>
 
 namespace System {
 
@@ -61,6 +64,30 @@ void MultiDvdArchive::init() {
     m_formats[1] = Format::Double;
 }
 
+void MultiDvdArchive::load(const char *path, EGG::Heap *archiveHeap, EGG::Heap *fileHeap,
+        u32 r7) {
+    // Race/CommonBT has the offline battle balloon model (colored per player or team by
+    // BalloonUnit). Every other race, online battle included, keeps the vanilla model.
+    // Scene/UI/AwardBT(_lang) have the offline battle awards (free-for-all and our teams), the
+    // GP and VS awards keep the vanilla ones. The names are set on every load since these
+    // archives are reused for other paths.
+    auto *raceConfig = RaceConfig::Instance();
+    std::string_view pathSv(path);
+    if (m_archiveCount == 5) {
+        bool isOfflineBattle =
+                raceConfig->menuScenario().gameMode == RaceConfig::GameMode::OfflineBT;
+        bool isBattleCommon = isOfflineBattle && pathSv.ends_with("Race/Common");
+        snprintf(m_names[2], 0x80, isBattleCommon ? "BT.szs" : "SP.szs");
+    } else if (m_archiveCount == 6) {
+        bool isBattleAwards =
+                raceConfig->isOfflineBattleAwards() && pathSv.ends_with("Scene/UI/Award");
+        snprintf(m_names[2], 0x80, isBattleAwards ? "BT.szs" : "SP.szs");
+        snprintf(m_names[3], 0x80, isBattleAwards ? "BT_%s.szs" : "SP_%s.szs", getLanguageCode());
+    }
+
+    REPLACED(load)(path, archiveHeap, fileHeap, r7);
+}
+
 DvdArchive &MultiDvdArchive::archive(u16 i) {
     assert(i < m_archiveCount);
     return m_archives[i];
@@ -79,7 +106,9 @@ MultiDvdArchive *MultiDvdArchive::Create(ResourceType type) {
     case ResourceType::Race:
         return new RaceMultiDvdArchive;
     case ResourceType::Course:
-        return new CourseMultiDvdArchive;
+        // Use the game's CourseMultiDvdArchive (Absolute C1). Defining our own
+        // conflicts with symbols.txt and left init() undeclared → course load fail.
+        return REPLACED(Create)(type);
     case ResourceType::Menu:
         return new MenuMultiDvdArchive;
     case ResourceType::Font:

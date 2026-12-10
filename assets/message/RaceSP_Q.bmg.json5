@@ -1,4 +1,11 @@
 {
     "10024": "LR",
     "10034": "{arg integer|0 0}{font scale|70}LR",
+    // Offline team battle awards (mkw-sp)
+    "10284": "{color|player 3}Victoire des rouges!",
+    "10285": "{color|sp blue}Victoire des bleus!",
+    "10286": "{color|sp green}Victoire des verts!",
+    "10287": "{color|player 1}Victoire des jaunes!",
+    "10288": "{color|sp pink}Victoire des roses!",
+    "10289": "Victoire des blancs!",
 }

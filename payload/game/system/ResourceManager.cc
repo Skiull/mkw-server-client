@@ -12,6 +12,7 @@ extern "C" {
 
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 
 namespace System {
 
@@ -157,6 +158,52 @@ u16 ResourceManager::getMenuArchiveCount() const {
         }
     }
     return loadedCount;
+}
+
+const char *ResourceManager::GetCourseFilename(Registry::Course course) {
+    u32 courseId = static_cast<u32>(course);
+    assert(courseId < std::size(CourseFilenames));
+    return CourseFilenames[courseId];
+}
+
+MultiDvdArchive *ResourceManager::loadCourse(Registry::Course courseId, EGG::Heap *heap,
+        bool splitScreen) {
+    MultiDvdArchive *archive = m_archives[static_cast<size_t>(ResourceType::Course)];
+    if (archive->isLoaded()) {
+        return archive;
+    }
+
+    archive->init();
+
+    JobContext *jobContext = &m_jobContexts[2];
+    jobContext->multiArchive = archive;
+    jobContext->archiveHeap = heap;
+
+    auto *filePath = jobContext->filename;
+    auto filePathSize = sizeof(jobContext->filename);
+    u32 id = static_cast<u32>(courseId);
+    if (id >= std::size(CourseFilenames)) {
+        SP_LOG("loadCourse: invalid courseId 0x%x", id);
+        assert(false);
+    }
+    auto *courseFilename = CourseFilenames[id];
+
+    if (splitScreen) {
+        snprintf(filePath, filePathSize, "Race/Course/%s_d", courseFilename);
+        if (!archive->exists(filePath)) {
+            splitScreen = false;
+        }
+    }
+
+    if (!splitScreen) {
+        snprintf(filePath, filePathSize, "Race/Course/%s", courseFilename);
+    }
+
+    m_taskThread->request(DoLoadTask, (void *)2, 0);
+    process();
+
+    assert(archive->isLoaded());
+    return archive;
 }
 
 } // namespace System

@@ -16,6 +16,9 @@ public:
 
     void calcItemWheel(bool isPressed);
 
+    // Stock an item for practice tools (incoming-items drop, etc.).
+    void setStockItem(Item::ItemId id);
+
     u8 playerId() const {
         return m_playerId;
     }

@@ -39,4 +39,8 @@ void KartItem::calcItemWheel(bool isPressed) {
     }
 }
 
+void KartItem::setStockItem(ItemId id) {
+    m_inventory.setItem(id);
+}
+
 } // namespace Kart

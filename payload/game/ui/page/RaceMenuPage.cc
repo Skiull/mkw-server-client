@@ -1,3 +1,6 @@
+// Optimized for size: the payload must stay below the loader at 0x80b00000 (see sp/crtsavres.S).
+#pragma GCC optimize("Os")
+
 #include "RaceMenuPage.hh"
 
 #include "game/system/RaceConfig.hh"
@@ -6,7 +9,9 @@
 #include "game/ui/page/SettingsPage.hh"
 
 #include <sp/SaveStateManager.hh>
+#include <sp/SegmentTimer.hh>
 #include <sp/TimeTrialCheats.hh>
+#include <sp/VanillaTimeTrial.hh>
 
 namespace UI {
 
@@ -39,12 +44,38 @@ using B = RaceMenuPage::ButtonId;
 
 const B taButtons[] = {B::Continue1, B::Restart1, B::SaveState, B::LoadState, B::ChangeCourse,
         B::ChangeCharacter, B::Settings, B::Quit1};
+const B taButtonsSeg[] = {B::Continue1, B::Restart1, B::SaveState, B::LoadState, B::SetSegmentEnd,
+        B::ClearSegmentEnd, B::ChangeCourse, B::ChangeCharacter, B::Settings, B::Quit1};
 const B taButtonsNoSS[] = {
         B::Continue1, B::Restart1, B::ChangeCourse, B::ChangeCharacter, B::Settings, B::Quit1};
 const B vsButtons[] = {B::Continue1, B::Restart1, B::Settings, B::Quit1};
+const B ghostWatchButtons[] = {B::Continue2, B::Restart3, B::BattleGhost, B::ChangeCourse,
+        B::ChangeCharacter, B::Settings, B::Quit1};
+const B replayButtons[] = {B::ContinueReplay, B::RestartReplay, B::Settings, B::QuitReplay};
 
 bool UseTaButtons() {
-    return IsOfflineRace() && SP::IsOfflineTimeTrial();
+    // Vanilla Time Trials session keeps the stock pause menu entirely.
+    return IsOfflineRace() && SP::IsOfflineTimeTrial() && !SP::IsVanillaTimeTrialSession();
+}
+
+const B *CurrentTaButtons() {
+    if (SP::SaveStatesAllowed() && SP::SegmentTimerAllowed()) {
+        return taButtonsSeg;
+    }
+    if (SP::SaveStatesAllowed()) {
+        return taButtons;
+    }
+    return taButtonsNoSS;
+}
+
+s32 CurrentTaButtonCount() {
+    if (SP::SaveStatesAllowed() && SP::SegmentTimerAllowed()) {
+        return std::size(taButtonsSeg);
+    }
+    if (SP::SaveStatesAllowed()) {
+        return std::size(taButtons);
+    }
+    return std::size(taButtonsNoSS);
 }
 
 } // namespace
@@ -66,10 +97,23 @@ void RaceMenuPage::OnSettingsActivated() {
 bool RaceMenuPage::hasSPButtons() {
     // Our ids reuse the game's: only handle them when this page shows one of our lists.
     const ButtonId *buttons = getButtons();
-    return buttons == taButtons || buttons == taButtonsNoSS || buttons == vsButtons;
+    return buttons == taButtons || buttons == taButtonsSeg || buttons == taButtonsNoSS ||
+            buttons == vsButtons;
+}
+
+bool RaceMenuPage::hasReplayButtons() {
+    // Separate from hasSPButtons: these lists show the game's BattleGhost (our SetSegmentEnd id).
+    const ButtonId *buttons = getButtons();
+    return buttons == ghostWatchButtons || buttons == replayButtons;
 }
 
 void RaceMenuPage::onButtonFront(PushButton *button, u32 localPlayerId) {
+    if (hasReplayButtons() && static_cast<ButtonId>(button->m_index) == ButtonId::Settings) {
+        if (IsOfflineRace()) {
+            onSettingsButtonFront(button);
+        }
+        return;
+    }
     if (hasSPButtons()) {
         switch (static_cast<ButtonId>(button->m_index)) {
         case ButtonId::Settings:
@@ -89,6 +133,16 @@ void RaceMenuPage::onButtonFront(PushButton *button, u32 localPlayerId) {
                 if (auto *saveStateManager = SP::SaveStateManager::Instance()) {
                     saveStateManager->reload();
                 }
+            }
+            return;
+        case ButtonId::SetSegmentEnd:
+            if (SP::SegmentTimerAllowed()) {
+                SP::SegmentTimer::SetSegmentEndFromPlayer();
+            }
+            return;
+        case ButtonId::ClearSegmentEnd:
+            if (SP::SegmentTimerAllowed()) {
+                SP::SegmentTimer::ClearSegmentEnd();
             }
             return;
         default:
@@ -114,19 +168,22 @@ s32 TaRaceMenuPage::getButtonCount() {
     if (!UseTaButtons()) {
         return REPLACED(getButtonCount)();
     }
-    return SP::SaveStatesAllowed() ? std::size(taButtons) : std::size(taButtonsNoSS);
+    return CurrentTaButtonCount();
 }
 
 const RaceMenuPage::ButtonId *TaRaceMenuPage::getButtons() {
     if (!UseTaButtons()) {
         return REPLACED(getButtons)();
     }
-    return SP::SaveStatesAllowed() ? taButtons : taButtonsNoSS;
+    return CurrentTaButtons();
 }
 
 const char *TaRaceMenuPage::getResFileName() {
     if (!UseTaButtons()) {
         return REPLACED(getResFileName)();
+    }
+    if (SP::SaveStatesAllowed() && SP::SegmentTimerAllowed()) {
+        return "PauseMenuTimeAttackSPSeg";
     }
     return SP::SaveStatesAllowed() ? "PauseMenuTimeAttackSP" : "PauseMenuTimeAttackSPNoSS";
 }
@@ -153,6 +210,35 @@ const RaceMenuPage::ButtonId *BtRaceMenuPage::getButtons() {
 
 const char *BtRaceMenuPage::getResFileName() {
     return IsOfflineRace() ? "PauseMenuVSSP" : REPLACED(getResFileName)();
+}
+
+s32 GhostWatchRaceMenuPage::getButtonCount() {
+    return std::size(ghostWatchButtons);
+}
+
+const RaceMenuPage::ButtonId *GhostWatchRaceMenuPage::getButtons() {
+    return ghostWatchButtons;
+}
+
+bool GhostWatchRaceMenuPage::getOptionClosable() {
+    return true;
+}
+
+const char *GhostWatchRaceMenuPage::getResFileName() {
+    return "PauseMenuGhostWatchSP";
+}
+
+s32 ReplayGhostRaceMenuPage::getButtonCount() {
+    return IsOfflineRace() ? static_cast<s32>(std::size(replayButtons))
+                           : REPLACED(getButtonCount)();
+}
+
+const RaceMenuPage::ButtonId *ReplayGhostRaceMenuPage::getButtons() {
+    return IsOfflineRace() ? replayButtons : REPLACED(getButtons)();
+}
+
+const char *ReplayGhostRaceMenuPage::getResFileName() {
+    return IsOfflineRace() ? "PauseMenuReplayTASP" : REPLACED(getResFileName)();
 }
 
 } // namespace UI

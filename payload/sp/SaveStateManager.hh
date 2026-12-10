@@ -2,6 +2,8 @@
 
 #include "game/kart/KartSaveState.hh"
 
+#include <optional>
+
 namespace SP {
 
 class SaveStateManager {
@@ -9,6 +11,10 @@ public:
     void save();
     void reload();
     void processInput(bool isPressed);
+
+    // Keep the current slot across a race Restart when Instant Restart is on.
+    void persistForInstantRestart();
+    void restorePersisted();
 
     static void CreateInstance();
     static void DestroyInstance();
@@ -23,6 +29,7 @@ private:
     std::optional<Kart::KartSaveState> m_kartSaveState = std::nullopt;
 
     static SaveStateManager *s_instance;
+    static std::optional<Kart::KartSaveState> s_persisted;
 };
 
 } // namespace SP

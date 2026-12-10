@@ -1,4 +1,11 @@
 {
     "10024": "LR",
     "10034": "{arg integer|0 0}{font scale|70}LR",
+    // Offline team battle awards (mkw-sp)
+    "10284": "{color|player 3}Das rote Team gewinnt!",
+    "10285": "{color|sp blue}Das blaue Team gewinnt!",
+    "10286": "{color|sp green}Das gr├╝ne Team gewinnt!",
+    "10287": "{color|player 1}Das gelbe Team gewinnt!",
+    "10288": "{color|sp pink}Das rosane Team gewinnt!",
+    "10289": "Das wei├ƒe Team gewinnt!",
 }

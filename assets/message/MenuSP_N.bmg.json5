@@ -1,4 +1,13 @@
 {
     "10024": "LR",
+    "10300": "Race {arg integer|0 0} {arg cond messages|0 10302 10303}",
+    "10301": "Bekijk {arg integer|0 0} {arg cond messages|0 10302 10303}",
+    "10302": "geest",
+    "10303": "geesten",
     "10034": "{arg integer|0 0}{font scale|70}LR",
+    "10200": "Practice",
+
+    "2013": "Online",
+    "20000": "Online",
+    "2022": "Play alone.",
 }

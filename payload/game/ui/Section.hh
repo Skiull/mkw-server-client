@@ -13,7 +13,15 @@
 
 namespace UI {
 
+class BattleModeSelectPage;
+class CourseSelectPage;
+class DriftSelectPage;
+class GhostManagerPage;
 class MenuSettingsPage;
+class PackSelectPage;
+class RaceConfirmPage;
+class SingleTopPage;
+class TimeAttackGhostListPage;
 class WifiMenuTopPage;
 
 class Section {
@@ -28,7 +36,9 @@ public:
 
     template <PageId P>
     PageIdHelper<P>::type *page() {
-        return reinterpret_cast<PageIdHelper<P>::type *>(m_pages[static_cast<size_t>(P)]);
+        // Do not index m_pages[P] directly: extended PageIds (MenuSettings, …) live in
+        // m_pageExtensions. GCC 15+ std::array::operator[] aborts on that OOB access.
+        return reinterpret_cast<PageIdHelper<P>::type *>(page(P));
     }
 
     SectionId id() const {
@@ -101,4 +111,43 @@ struct Section::PageIdHelper<PageId::MenuSettings> {
     using type = MenuSettingsPage;
 };
 
+template <>
+struct Section::PageIdHelper<PageId::CourseSelect> {
+    using type = CourseSelectPage;
+};
+
+template <>
+struct Section::PageIdHelper<PageId::SingleTop> {
+    using type = SingleTopPage;
+};
+
+template <>
+struct Section::PageIdHelper<PageId::BattleModeSelect> {
+    using type = BattleModeSelectPage;
+};
+
+template <>
+struct Section::PageIdHelper<PageId::DriftSelect> {
+    using type = DriftSelectPage;
+};
+
+template <>
+struct Section::PageIdHelper<PageId::PackSelect> {
+    using type = PackSelectPage;
+};
+
+template <>
+struct Section::PageIdHelper<PageId::RaceConfirm> {
+    using type = RaceConfirmPage;
+};
+
+template <>
+struct Section::PageIdHelper<PageId::TimeAttackGhostList> {
+    using type = TimeAttackGhostListPage;
+};
+
+template <>
+struct Section::PageIdHelper<PageId::GhostManager> {
+    using type = GhostManagerPage;
+};
 } // namespace UI

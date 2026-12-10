@@ -1,5 +1,6 @@
 #include "TimeTrialCheats.hh"
 
+#include "game/system/RaceManager.hh"
 #include "game/system/SaveManager.hh"
 
 #include <cstring>
@@ -11,11 +12,22 @@ extern "C" {
 extern "C" {
 u8 TimeTrialCheats_itemBoxes = 0;
 u8 TimeTrialCheats_noLapIncrease = 0;
+// Also read by the ghost save patch in TimeAttackSplitsPage.S.
+u8 TimeTrialCheats_practiceUsed = 0;
+u8 SP_vanillaTimeTrialSession = 0;
 }
 
 namespace SP {
 
-static bool s_practiceUsed = false;
+static bool &s_practiceUsed = reinterpret_cast<bool &>(TimeTrialCheats_practiceUsed);
+
+bool IsGhostReplay() {
+    if (!System::RaceManager::Instance() || !IsOfflineTimeTrial()) {
+        return false;
+    }
+    const auto &scenario = System::RaceConfig::Instance()->raceScenario();
+    return scenario.players[0].type == System::RaceConfig::Player::Type::Ghost;
+}
 
 void ResetPracticeUsed() {
     if (s_practiceUsed) {

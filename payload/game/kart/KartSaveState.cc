@@ -53,6 +53,10 @@ void KartSaveState::reload(KartAccessor accessor, VehiclePhysics *physics, KartI
     accessor.move->m_dir = m_dir;
 
     accessor.state->m_airtime = m_airtime;
+    // Clean load: drop spin-out / tumble / hit flags so a Bob-omb (etc.) does not stick.
+    // Bitfield0 lives at +0x4; LARGE_FLIP_HIT is 0x2000000. Also clear blink at +0x8.
+    *reinterpret_cast<u32 *>(reinterpret_cast<u8 *>(accessor.state) + 0x4) &= ~0x2000000u;
+    accessor.state->m_blinking = false;
 
     *item = m_item;
 

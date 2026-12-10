@@ -90,6 +90,15 @@ n.rule(
 )
 n.newline()
 
+thumbnail_in_files = sorted(glob.glob("thumbnails/*.jpg"))
+for in_file in thumbnail_in_files:
+    out_file = os.path.join('$builddir', 'contents.arc.d', in_file)
+    n.build(
+        out_file,
+        'cp',
+        in_file,
+    )
+
 LANGUAGES = [
     'E', # English (PAL)
     'F', # French (PAL)
@@ -118,8 +127,120 @@ HUD_LANGUAGES = {
     'N': 'N',
 }
 
+pack_select_assets = [
+    os.path.join('bg', 'blyt', 'obi_bottom.brlyt.json5'),
+    os.path.join('bg', 'blyt', 'obi_bottom_message.brlyt.json5'),
+    os.path.join('button', 'anim', 'course_select_button_free.brlan.json5'),
+    os.path.join('button', 'anim', 'course_select_button_free_to_select.brlan.json5'),
+    os.path.join('button', 'anim', 'course_select_button_select.brlan.json5'),
+    os.path.join('button', 'anim', 'course_select_button_select_to_free.brlan.json5'),
+    os.path.join('button', 'blyt', 'course_select_button.brlyt.json5'),
+    os.path.join('button', 'blyt', 'course_select_scroll_bar.brlyt.json5'),
+    os.path.join('button', 'ctrl', 'CourseSelectArrowLeft.brctr.json5'),
+    os.path.join('button', 'ctrl', 'CourseSelectArrowRight.brctr.json5'),
+    os.path.join('button', 'ctrl', 'CourseSelectButton.brctr.json5'),
+    os.path.join('button', 'ctrl', 'CourseSelectScrollBar.brctr.json5'),
+    os.path.join('button', 'timg', 'tt_hatena_64x64.tpl'),
+    os.path.join('button', 'blyt', 'pack_select_button.brlyt.json5'),
+    os.path.join('button', 'ctrl', 'PackSelectButton.brctr.json5'),
+    os.path.join('button', 'blyt', 'common_w129_movie_button_single_top_no_mr.brlyt.json5'),
+    os.path.join('button', 'ctrl', 'SingleTopNoMR.brctr.json5'),
+    os.path.join('control', 'ctrl', 'CourseSelectPageNum.brctr.json5'),
+    os.path.join('control', 'ctrl', 'TimeAttackGhostListPageNum.brctr.json5'),
+]
+
 asset_in_files = {
     os.path.join('Scene', 'UI', 'CrashSP.arc.lzma'): sorted(glob.glob("fatal/**/*.*", root_dir="assets", recursive=True)),
+    # Offline battle awards (mkw-sp), loaded instead of AwardSP by MultiDvdArchive::load so the
+    # GP and VS awards keep the vanilla layouts.
+    os.path.join('Scene', 'UI', 'AwardBT.arc.lzma'): sorted(glob.glob("award/**/*.json5", root_dir="assets", recursive=True)),
+    # Offline battle only (see MultiDvdArchive::load): balloons colored per player or team
+    os.path.join('Race', 'CommonBT.arc.lzma'): [
+        os.path.join('balloon.brres'),
+    ],
+    os.path.join('Scene', 'UI', 'MenuSingleSP.arc.lzma'): [
+        # Explanation text with 2 lines
+        os.path.join('bg', 'blyt', 'obi_bottom.brlyt.json5'),
+        os.path.join('bg', 'blyt', 'obi_bottom_message.brlyt.json5'),
+        os.path.join('bg', 'timg', 'tt_obi_bottom_curve_000.tpl'),
+        os.path.join('bg', 'timg', 'tt_obi_bottom_right_000.tpl'),
+        # Pack/Course Select
+        *pack_select_assets,
+        # Ghost list
+        os.path.join('button', 'ctrl', 'SettingsButton.brctr.json5'),
+        os.path.join('button', 'blyt', 'common_w203_launch_button_half.brlyt.json5'),
+        os.path.join('button', 'ctrl', 'TimeAttackGhostListArrowLeft.brctr.json5'),
+        os.path.join('button', 'ctrl', 'TimeAttackGhostListArrowRight.brctr.json5'),
+        os.path.join('button', 'ctrl', 'TimeAttackGhostList.brctr.json5'),
+        os.path.join('button', 'ctrl', 'TimeAttackGhostListHalf.brctr.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_active_off.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_active_off_to_on.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_active_on.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_free.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_free_to_select.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_light_01_ok.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_light_01_stop.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_light_02_select.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_light_02_stop.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_select.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w200_ghost_button_select_to_free.brlan.json5'),
+        os.path.join('control', 'anim', 'friend_room_comment_container_center_to_right.brlan.json5'),
+        os.path.join('control', 'anim', 'friend_room_comment_container_hide.brlan.json5'),
+        os.path.join('control', 'anim', 'friend_room_comment_container_left_to_center.brlan.json5'),
+        os.path.join('control', 'anim', 'friend_room_comment_container_show.brlan.json5'),
+        os.path.join('control', 'blyt', 'common_w200_ghost_button.brlyt.json5'),
+        os.path.join('control', 'blyt', 'ghost_container.brlyt.json5'),
+        os.path.join('control', 'ctrl', 'GhostSelectBase.brctr.json5'),
+        os.path.join('control', 'ctrl', 'GhostSelectOption.brctr.json5'),
+        os.path.join('message_window', 'ctrl', 'TimeAttackGhostListMessageWindowHalf.brctr.json5'),
+        # Settings (Single section creates MenuSettings; needs these in MenuSingleSP)
+        os.path.join('control', 'anim', 'common_w201_setting_menu_free.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w201_setting_menu_free_to_select.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w201_setting_menu_select.brlan.json5'),
+        os.path.join('control', 'anim', 'common_w201_setting_menu_select_to_free.brlan.json5'),
+        os.path.join('control', 'anim', 'gr_area_select_menu_dummy0_loop.brlan.json5'),
+        os.path.join('control', 'anim', 'gr_area_select_menu_dummy0_onetime.brlan.json5'),
+        os.path.join('control', 'anim', 'gr_area_select_menu_dummy1_loop.brlan.json5'),
+        os.path.join('control', 'anim', 'gr_area_select_menu_dummy1_onetime.brlan.json5'),
+        os.path.join('control', 'blyt', 'common_w201_setting_menu.brlyt.json5'),
+        os.path.join('control', 'blyt', 'gr_area_select_menu.brlyt.json5'),
+        os.path.join('control', 'ctrl', 'CategoryUpDownBase.brctr.json5'),
+        os.path.join('control', 'ctrl', 'CategoryUpDownButtonL.brctr.json5'),
+        os.path.join('control', 'ctrl', 'CategoryUpDownButtonR.brctr.json5'),
+        os.path.join('control', 'ctrl', 'SettingUpDownBase.brctr.json5'),
+        os.path.join('control', 'ctrl', 'SettingUpDownButtonL.brctr.json5'),
+        os.path.join('control', 'ctrl', 'SettingUpDownButtonR.brctr.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_free.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_free_to_select.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_fuchi_check_loop.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_select.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_select_to_free.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_text_text_center_to_right.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_text_text_hide.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_text_text_left_to_center.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_text_text_light_01_ok.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_text_text_light_01_stop.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_text_text_light_02_select.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_text_text_light_02_stop.brlan.json5'),
+        os.path.join('ranking', 'anim', 'area_select_window_text_text_stop.brlan.json5'),
+        os.path.join('ranking', 'anim', 'category_window_text_free.brlan.json5'),
+        os.path.join('ranking', 'anim', 'category_window_text_free_to_select.brlan.json5'),
+        os.path.join('ranking', 'anim', 'category_window_text_select.brlan.json5'),
+        os.path.join('ranking', 'anim', 'category_window_text_select_to_free.brlan.json5'),
+        os.path.join('ranking', 'anim', 'category_window_text_text_center_to_right.brlan.json5'),
+        os.path.join('ranking', 'anim', 'category_window_text_text_hide.brlan.json5'),
+        os.path.join('ranking', 'anim', 'category_window_text_text_left_to_center.brlan.json5'),
+        os.path.join('ranking', 'blyt', 'area_select_window.brlyt.json5'),
+        os.path.join('ranking', 'blyt', 'area_select_window_text.brlyt.json5'),
+        os.path.join('ranking', 'blyt', 'category_window.brlyt.json5'),
+        os.path.join('ranking', 'blyt', 'category_window_text.brlyt.json5'),
+        os.path.join('ranking', 'ctrl', 'CategoryUpDownText.brctr.json5'),
+        os.path.join('ranking', 'ctrl', 'CategoryUpDownValue.brctr.json5'),
+        os.path.join('ranking', 'ctrl', 'SettingUpDownText.brctr.json5'),
+        os.path.join('ranking', 'ctrl', 'SettingUpDownValue.brctr.json5'),
+        os.path.join('ranking', 'timg', 'tt_pattern_chek_alpha_nasi_32x32.tpl'),
+        os.path.join('ranking', 'timg', 'tt_pattern_chek_bokashi_32x32.tpl'),
+    ],
     os.path.join('Scene', 'UI', 'GlobeSP.arc.lzma'): [
         # Settings
         os.path.join('button', 'ctrl', 'SettingsButton.brctr.json5'),
@@ -220,11 +341,43 @@ asset_in_files = {
         os.path.join('ranking', 'timg', 'tt_pattern_chek_alpha_nasi_32x32.tpl'),
         os.path.join('ranking', 'timg', 'tt_pattern_chek_bokashi_32x32.tpl'),
     ],
+    os.path.join('Scene', 'UI', 'TitleSP.arc.lzma'): [
+        # MKW-SP 0.1.12 title screen (Service Pack logo + alt backgrounds)
+        os.path.join('bg', 'blyt', 'obi_bottom.brlyt.json5'),
+        os.path.join('bg', 'blyt', 'obi_bottom_message.brlyt.json5'),
+        os.path.join('bg', 'timg', 'tt_obi_bottom_curve_000.tpl'),
+        os.path.join('bg', 'timg', 'tt_obi_bottom_right_000.tpl'),
+        os.path.join('button', 'blyt', 'common_w076_license_icon_center.brlyt.json5'),
+        os.path.join('button', 'ctrl', 'LicenseSelect.brctr.json5'),
+        os.path.join('button', 'timg', 'tt_license_icon_004.tpl'),
+        os.path.join('button', 'ctrl', 'TopMenuChannelWakuNoOnline.brctr.json5'),
+        os.path.join('button', 'ctrl', 'TopMenuWifiWaku.brctr.json5'),
+        os.path.join('title', 'timg', 'tt_title_screen_koopa.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_koopa_bokeboke.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_luigi.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_luigi_bokeboke.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_mario.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_mario_bokeboke.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_mario0.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_mario0_bokeboke.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_mario2.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_mario2_bokeboke.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_peachi.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_peachi_bokeboke.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_title_rogo_r_only.tpl'),
+        os.path.join('title', 'timg', 'tt_title_screen_title_rogo_bokeboke.tpl'),
+        os.path.join('title', 'blyt', 'title.brlyt.json5'),
+        os.path.join('title', 'blyt', 'title_boke.brlyt.json5'),
+        os.path.join('title', 'blyt', 'title_image_common.brlyt.json5'),
+    ],
     os.path.join('Scene', 'UI', 'RaceSP.arc.lzma'): [
         # Pause menu buttons (Settings, save states) and the Settings page in races
         os.path.join('button', 'ctrl', 'PauseMenuTimeAttackSP.brctr.json5'),
         os.path.join('button', 'ctrl', 'PauseMenuTimeAttackSPNoSS.brctr.json5'),
+        os.path.join('button', 'ctrl', 'PauseMenuTimeAttackSPSeg.brctr.json5'),
         os.path.join('button', 'ctrl', 'PauseMenuVSSP.brctr.json5'),
+        os.path.join('button', 'ctrl', 'PauseMenuGhostWatchSP.brctr.json5'),
+        os.path.join('button', 'ctrl', 'PauseMenuReplayTASP.brctr.json5'),
         os.path.join('bg', 'ctrl', 'RaceObiInstructionText.brctr.json5'),
         # Our own arrow texture: Race.szs has none for the settings arrows
         os.path.join('control', 'timg', 'tt_yajirushi_type1.tpl'),
@@ -337,6 +490,8 @@ asset_in_files = {
         os.path.join('game_image', 'ctrl', 'InputDisplay.brctr.json5'),
         os.path.join('game_image', 'ctrl', 'lap_number.brctr.json5'),
         os.path.join('game_image', 'ctrl', 'speed_number.brctr.json5'),
+        os.path.join('game_image', 'blyt', 'segment_timer.brlyt.json5'),
+        os.path.join('game_image', 'ctrl', 'segment_timer.brctr.json5'),
         os.path.join('game_image', 'timg', 'basic_accel_off.tpl'),
         os.path.join('game_image', 'timg', 'basic_accel_on.tpl'),
         os.path.join('game_image', 'timg', 'basic_cstick_bg.tpl'),
@@ -352,6 +507,23 @@ asset_in_files = {
         os.path.join('game_image', 'timg', 'basic_trigger_l_on.tpl'),
         os.path.join('game_image', 'timg', 'basic_trigger_r_off.tpl'),
         os.path.join('game_image', 'timg', 'basic_trigger_r_on.tpl'),
+        # Offline battle score (mkw-sp), renamed so online battle keeps the vanilla layouts
+        os.path.join('game_image', 'anim', 'battle_total_point_sp_off.brlan.json5'),
+        os.path.join('game_image', 'anim', 'battle_total_point_sp_on.brlan.json5'),
+        os.path.join('game_image', 'anim', 'battle_total_point_sp_stop.brlan.json5'),
+        os.path.join('game_image', 'blyt', 'battle_point_set_position_sp.brlyt.json5'),
+        os.path.join('game_image', 'blyt', 'battle_point_sp.brlyt.json5'),
+        os.path.join('game_image', 'blyt', 'battle_total_point_sp.brlyt.json5'),
+        os.path.join('game_image', 'ctrl', 'BattleAddPointSP.brctr.json5'),
+        os.path.join('game_image', 'ctrl', 'BattlePointSP.brctr.json5'),
+        os.path.join('game_image', 'ctrl', 'BattleTotalPointSP.brctr.json5'),
+        # Offline team battle totals (mkw-sp)
+        os.path.join('result', 'anim', 'common_w204_result_team_position_sp.brlan.json5'),
+        os.path.join('result', 'anim', 'team_point_position_sp.brlan.json5'),
+        os.path.join('result', 'blyt', 'common_w204_team_sp.brlyt.json5'),
+        os.path.join('result', 'blyt', 'team_point_sp.brlyt.json5'),
+        os.path.join('result', 'ctrl', 'ResultTeamPointSP.brctr.json5'),
+        os.path.join('result', 'ctrl', 'ResultTeamSP.brctr.json5'),
     ],
 }
 
@@ -359,12 +531,35 @@ for language in LANGUAGES:
     hud_language = HUD_LANGUAGES[language]
     asset_in_files[os.path.join('Scene', 'UI', f'GlobeSP_{language}.arc.lzma')] = [
         os.path.join('message', f'Common_{language}.bmg.json5'),
+        os.path.join('message', f'Menu_{language}.bmg.json5'),
+    ]
+    asset_in_files[os.path.join('Scene', 'UI', f'MenuSingleSP_{language}.arc.lzma')] = [
+        os.path.join('message', f'Common_{language}.bmg.json5'),
+        os.path.join('message', f'Menu_{language}.bmg.json5'),
+    ]
+    asset_in_files[os.path.join('Scene', 'UI', f'MenuMultiSP_{language}.arc.lzma')] = [
+        os.path.join('message', f'Common_{language}.bmg.json5'),
+        os.path.join('message', f'Menu_{language}.bmg.json5'),
+    ]
+    asset_in_files[os.path.join('Scene', 'UI', f'MenuOtherSP_{language}.arc.lzma')] = [
+        os.path.join('message', f'Common_{language}.bmg.json5'),
+        os.path.join('message', f'Menu_{language}.bmg.json5'),
     ]
     asset_in_files[os.path.join('Scene', 'UI', f'RaceSP_{language}.arc.lzma')] = [
         os.path.join("game_image", "timg", f'online_ping_{hud_language}.tpl'),
         os.path.join('game_image', 'timg', f'tt_speed_{hud_language}.tpl'),
         # Our messages (CommonSP) in races too, e.g. "LR" on the results screens.
         os.path.join('message', f'Common_{language}.bmg.json5'),
+        os.path.join('message', f'Menu_{language}.bmg.json5'),
+    ]
+    asset_in_files[os.path.join('Scene', 'UI', f'AwardBT_{language}.arc.lzma')] = [
+        os.path.join('message', f'Common_{language}.bmg.json5'),
+        os.path.join('message', f'Menu_{language}.bmg.json5'),
+        os.path.join('message', f'Race_{language}.bmg.json5'),
+    ]
+    asset_in_files[os.path.join('Scene', 'UI', f'TitleSP_{language}.arc.lzma')] = [
+        os.path.join('message', f'Common_{language}.bmg.json5'),
+        os.path.join('message', f'Menu_{language}.bmg.json5'),
     ]
 
 asset_out_files = {target: [] for target in asset_in_files}
@@ -566,6 +761,9 @@ if args.debug:
     profile_cflags['DEBUG'] += ['-DDEBUG']
     common_cflags += ['-g', '-O0']
     common_ccflags += ['-g', '-O0']
+# The payload sits below the MEM1 arena (OSSetMEM1ArenaLo(Payload_getEnd())), so its size comes
+# straight out of the game heap; unoptimized it barely fits below the loader at 0x80b00000.
+target_cflags['payload'].append('-Os')
 if args.local_mkw_server:
     common_cflags.append("-DLOCAL_MKW_SERVER")
     common_ccflags.append("-DLOCAL_MKW_SERVER")
@@ -723,6 +921,7 @@ code_in_files = {
         os.path.join('common', 'TQuat.S'),
         os.path.join('common', 'TQuat.cc'),
         os.path.join('common', 'TVec3.S'),
+        os.path.join('common', 'Strcpy.c'),
         os.path.join('common', 'TVec3.cc'),
         os.path.join('common', 'VI.cc'),
         os.path.join('vendor', 'arith64.c'),
@@ -733,11 +932,13 @@ code_in_files = {
         os.path.join('vendor', 'lzma', 'LzmaDec.c'),
         os.path.join('vendor', 'sha256', 'sha256.c'),
         os.path.join('vendor', 'rsa', 'rsa.c'),
+        os.path.join('vendor', 'tjpgd', 'tjpgd.c'),
         *sorted(glob.glob("payload/**/*.cc", recursive=True)),
         *sorted(glob.glob("payload/**/*.c", recursive=True)),
         *sorted(glob.glob("payload/**/*.S", recursive=True)),
     ],
     'loader': [
+        os.path.join('common', 'Abort.c'),
         os.path.join('common', 'Clock.cc'),
         os.path.join('common', 'Console.cc'),
         os.path.join('common', 'DCache.cc'),
@@ -758,6 +959,7 @@ code_in_files = {
         *sorted(glob.glob("loader/**/*.S", recursive=True)),
     ],
     'stub': [
+        # stub/Start.S already defines abort for GCC 15+ libstdc++ hardened checks.
         os.path.join('common', 'Clock.cc'),
         os.path.join('common', 'Console.cc'),
         os.path.join('common', 'DCache.cc'),
@@ -1051,6 +1253,7 @@ for profile in ['DEBUG', 'TEST', 'RELEASE']:
     in_suffix = 'D' if profile == 'DEBUG' else ''
     out_suffix = profile[0]
     in_paths = [
+        *[os.path.join('$builddir', 'contents.arc.d', target) for target in thumbnail_in_files],
         *[os.path.join('$builddir', 'contents.arc.d', target) for target in asset_out_files],
         os.path.join('$builddir', 'contents.arc.d', 'bin', f'payloadP{in_suffix}.SMAP.lzma'),
         os.path.join('$builddir', 'contents.arc.d', 'bin', f'payloadE{in_suffix}.SMAP.lzma'),
