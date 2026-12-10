@@ -10,6 +10,7 @@
 #include <revolution/dwc/DWCMain.h>
 #include <sp/net/ExtendedFriends.hh>
 #include <sp/net/mkw_server/MKWServer.hh>
+#include <sp/net/mkw_server/race_verification/ReplayFile.hh>
 
 #include <cstring>
 
@@ -35,8 +36,54 @@ const MatchMakingInfo &NetManager::currentMMInfo() const {
     return m_matchMakingInfos[m_currMMInfo];
 }
 
-u8 NetManager::myAid() const {
-    return currentMMInfo().myAid;
+// For replays to work, we must know the exact time a packet was received. The current time
+// lives in System::RaceManager::m_countdownTimer. This is updated on a different thread than
+// the receive thread, so reading this timer is racy. To work around this, we receive packets
+// around mutexes and actually process them on the same thread that updates the timer.
+struct PendingRacePackets {
+    bool recv;
+    u32 size;
+
+    // Ideally, we'd use m_recvRacePacketBuffer instead of creating a whole new buffer, but DWC
+    // uses it which could lead to problems.
+    u8 data[MAX_RACE_PACKET_SIZE];
+};
+
+PendingRacePackets s_pendingPackets[MAX_PLAYER_COUNT];
+OSMutex s_pendingPacketsMutex;
+
+void NetManager::initReplayMMInfo(u8 myAid) {
+    auto *replayFile = MKWServer::ReplayFile::Instance();
+    if (!replayFile) {
+        SP_LOG("replayFile is nullptr!");
+        return;
+    }
+
+    auto &header = replayFile->header();
+    for (u8 i = 0; i < std::size(m_matchMakingInfos); i++) {
+        m_matchMakingInfos[i].numAids = header.aidCount;
+        m_matchMakingInfos[i].numPlayers = header.playerCount;
+        m_matchMakingInfos[i].myAid = myAid;
+
+        for (const auto &a : replayFile->aids()) {
+            if (a.aid == 0xff) {
+                continue;
+            }
+            m_matchMakingInfos[i].availableAids.set(a.aid);
+            m_matchMakingInfos[i].localPlayerCounts[a.aid].playersAtConsole = a.localPlayerCount;
+            if (a.aid == myAid) {
+                m_matchMakingInfos[i].myLocalPlayerCount = a.localPlayerCount;
+            }
+        }
+    }
+
+    for (u8 playerId = 0; playerId < MAX_PLAYER_COUNT; playerId++) {
+        m_playerIdToAidMapping[playerId] = replayFile->playerRecord(playerId).aid;
+    }
+}
+
+const MatchMakingInfo &NetManager::currentMMInfo() const {
+    return m_matchMakingInfos[m_currMMInfo];
 }
 
 u32 NetManager::numAids() const {
@@ -55,24 +102,36 @@ RacePacketHolder *NetManager::lastSentRaceBuffer(u8 aid) {
     return m_sendRacePackets[m_lastSendIdx[aid]][aid];
 }
 
+u8 NetManager::localPlayerCount() const {
+    return currentMMInfo().myLocalPlayerCount;
+}
+
+u8 NetManager::myAid() const {
+    return currentMMInfo().myAid;
+}
+
+RacePacketHolder *NetManager::lastRecvRaceBuffer(u8 aid, RecordType recordType) {
+    return m_recvRacePackets[m_lastRecvIdx[aid][static_cast<u32>(recordType)]][aid];
+}
+
 RecordHolder<Header> *NetManager::outgoingBuffer(u8 aid) {
     return m_outgoingRacePacket[aid];
 }
 
-SearchRegion NetManager::getSearchRegion() {
+MKWServer::SearchRegion NetManager::getSearchRegion() {
     // This would need to be modified for custom regions
     switch (REGION) {
     case REGION_P:
-        return SEARCH_REGION_EU;
+        return MKWServer::SearchRegion::EU;
     case REGION_E:
-        return SEARCH_REGION_NA;
+        return MKWServer::SearchRegion::NA;
     case REGION_J:
-        return SEARCH_REGION_JP;
+        return MKWServer::SearchRegion::JP;
     case REGION_K:
-        return SEARCH_REGION_KOR;
+        return MKWServer::SearchRegion::KOR;
     default:
         assert("Invalid region!");
-        return SEARCH_REGION_NONE;
+        return MKWServer::SearchRegion::None;
     }
 }
 
@@ -95,6 +154,8 @@ void NetManager::init(u8 localPlayerCount) {
     } else {
         SP::ExtendedFriends::Clear();
     }
+
+    OSInitMutex(&s_pendingPacketsMutex);
 }
 
 void NetManager::setDisconnectInfo(DisconnectType type, s32 code) {
@@ -260,7 +321,7 @@ void NetManager::updateMatchMakingInfoAndRating() {
     // packet from MKW-Server is sufficient to get match making working in-game.
     for (u8 i = 0; i < 2; i++) {
         auto &mmInfo = m_matchMakingInfos[i];
-        MatchMakingInfoPacket *matchMakingInfo = &MKWServer::g_recvMatchPacket;
+        MKWServer::MatchMakingInfoPacket *matchMakingInfo = &MKWServer::g_recvMatchPacket;
 
         mmInfo.availableAids = matchMakingInfo->aidBitmap;
         if (mmInfo.availableAids.none()) {
@@ -283,9 +344,9 @@ void NetManager::connectToAnybodyAsync() {
         // room
         bool isWW =
                 m_roomType == RoomType::VersusWorldWide || m_roomType == RoomType::BattleWorldWide;
-        SearchRegion region = isWW ? SEARCH_REGION_WW : getSearchRegion();
+        MKWServer::SearchRegion region = isWW ? MKWServer::SearchRegion::WW : getSearchRegion();
         if (MKWServer::s_watchReplay) {
-            region = SEARCH_REGION_REPLAY;
+            region = MKWServer::SearchRegion::Replay;
         }
 
         bool isVS =
@@ -293,7 +354,7 @@ void NetManager::connectToAnybodyAsync() {
         MKWServer::GameMode mode = isVS ? MKWServer::GameMode::VS : MKWServer::GameMode::Battle;
 
         if (!MKWServer::sendSearchRoomRequest(region, mode)) {
-            SP_LOG("Search room request failed! Region: %d, Mode: %d", region,
+            SP_LOG("Search room request failed! Region: %d, Mode: %d", static_cast<s32>(region),
                     static_cast<u32>(mode));
         }
     }
@@ -459,12 +520,12 @@ FriendJoinableStatus NetManager::getFriendJoinableStatus(u32 friendId) const {
 void NetManager::connectToGameServerFromGroupId() {
     u32 friendId = currentMMInfo().hostFriendId;
     FriendJoinableStatus status = getFriendJoinableStatus(friendId);
-    SearchRegion searchRegion = SEARCH_REGION_NONE;
+    MKWServer::SearchRegion searchRegion = MKWServer::SearchRegion::None;
 
     switch (status) {
     case FriendJoinableStatus::WorldWideVersus:
     case FriendJoinableStatus::WorldWideBattle:
-        searchRegion = SEARCH_REGION_WW;
+        searchRegion = MKWServer::SearchRegion::WW;
         break;
     case FriendJoinableStatus::JoinableRegionalVS:
     case FriendJoinableStatus::JoinableRegionalBattle:
@@ -482,32 +543,92 @@ void NetManager::connectToGameServerFromGroupId() {
 }
 
 void NetManager::processRacePacket(u8 aid, u8 *packet, u32 size) {
+    if (!packet || size > MAX_RACE_PACKET_SIZE) {
+        SP_LOG("Can't handle race packet from aid %d (size %d)", aid, size);
+        return;
+    }
+
+    // Add the packet to the pending buffer during races. Just process packets normally otherwise.
+    if (System::RaceManager::Instance()) {
+        OSLockMutex(&s_pendingPacketsMutex);
+        s_pendingPackets[aid].size = size;
+        s_pendingPackets[aid].recv = true;
+        memcpy(s_pendingPackets[aid].data, packet, size);
+        OSUnlockMutex(&s_pendingPacketsMutex);
+    } else {
+        applyRacePacket(aid, packet, size);
+    }
+}
+
+void NetManager::applyPendingPackets() {
+    // Acquire to prevent s_pendingPackets from being changed mid call.
+    OSLockMutex(&s_pendingPacketsMutex);
+    for (u8 aid = 0; aid < MAX_PLAYER_COUNT; aid++) {
+        auto &packet = s_pendingPackets[aid];
+        if (!packet.recv) {
+            continue;
+        }
+        applyRacePacket(aid, packet.data, packet.size);
+        packet.recv = false;
+    }
+    OSUnlockMutex(&s_pendingPacketsMutex);
+}
+
+void NetManager::applyRacePacket(u8 aid, u8 *packet, u32 size) {
+    if (!packet || size < sizeof(Header)) {
+        SP_LOG("Race packet too small (%d)", size);
+        return;
+    }
+
     Header *header = reinterpret_cast<Header *>(packet);
     u32 origCrc32 = header->crc32;
     header->crc32 = 0;
     u32 calcCrc32 = NETCalcCRC32(header, size);
 
     // make sure the packet isn't corrupted
-    if (origCrc32 == calcCrc32) {
-        // data for other packet is right after the header, so add the
-        // packet[i] size to this to get a specific offset
-        u8 *dataPacketPtr = reinterpret_cast<u8 *>(header);
-        for (u32 i = 0; i < std::size(header->recordSizes); i++) {
-            if (header->recordSizes[i] != 0) {
-                // reset and copy the recieved packet into recv structs
-                m_recvRacePackets[m_lastRecvIdx[aid][i] ^ 1][aid]->holder(i)->reset();
-                m_recvRacePackets[m_lastRecvIdx[aid][i] ^ 1][aid]->holder(i)->copy(dataPacketPtr,
-                        header->recordSizes[i]);
-
-                // increment the data pointer to the next packet offset
-                dataPacketPtr += header->recordSizes[i];
-
-                // flip the last recieved buffer idx
-                m_lastRecvIdx[aid][i] ^= 1;
-            }
-        }
-    } else {
+    if (origCrc32 != calcCrc32) {
         SP_LOG("Invalid Checksum!");
+        return;
+    }
+
+    u8 *currentRecord = reinterpret_cast<u8 *>(header);
+    u8 *const packetEnd = packet + size;
+
+    for (u32 i = 0; i < std::size(header->recordSizes); i++) {
+        u32 recordSize = header->recordSizes[i];
+        if (recordSize == 0) {
+            continue;
+        }
+
+        // don't read past the end of the packet
+        if (recordSize > static_cast<u32>(packetEnd - currentRecord)) {
+            SP_LOG("aid %d's record %u size %u overruns packet", aid, i, recordSize);
+            return;
+        }
+
+        // TODO: Clean this up.
+        m_recvRacePackets[m_lastRecvIdx[aid][i] ^ 1][aid]->holder(i)->reset();
+        m_recvRacePackets[m_lastRecvIdx[aid][i] ^ 1][aid]->holder(i)->copy(currentRecord,
+                recordSize);
+
+        currentRecord += recordSize;
+        m_lastRecvIdx[aid][i] ^= 1;
+    }
+
+    auto *aidRaceInfo = lastRecvRaceBuffer(aid, RecordType::RaceInfo)->raceInfo()->record();
+    if (!aidRaceInfo) {
+        return;
+    }
+
+    auto *raceManager = MKWServer::RaceManager::Instance();
+    auto *sysRaceManager = System::RaceManager::Instance();
+    if (!raceManager || !sysRaceManager) {
+        return;
+    }
+
+    // Only mark aids that are on or past the countdown.
+    if (sysRaceManager->isRaceOngoing()) {
+        raceManager->markApplied(aid, aidRaceInfo->timeSinceCountdown);
     }
 }
 

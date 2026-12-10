@@ -2,7 +2,14 @@
 
 #include <Common.hh>
 
+#include "game/system/Mii.hh"
 #include "game/util/Registry.hh"
+
+#include <array>
+
+// Place-holder.
+inline constexpr u8 g_playerIdToReplay = 0;
+inline constexpr u8 g_localPlayerIdToReplay = 0;
 
 namespace System {
 
@@ -15,30 +22,12 @@ public:
     virtual ~RaceConfig();
     virtual void dt(s32 type);
 
-    enum class EngineClass {
-        CC50 = 0,
-        CC100 = 1,
-        CC150 = 2,
-    };
-
-    enum class GameMode {
-        OfflineVS = 1,
-        TimeAttack = 2,
-        OfflineBT = 3,
-        Mission = 4,
-        OnlinePrivateVS = 7,
-        OnlinePrivateBT = 10,
-        Awards = 11,
-    };
+    // The game's own enums, shared with mkw-server's race verification (Registry).
+    using EngineClass = Registry::EngineClass;
+    using GameMode = Registry::GameMode;
 
     struct Player {
-        enum class Type {
-            Local = 0,
-            CPU = 1,
-            Ghost = 3,
-            Online = 4,
-            None = 5,
-        };
+        using Type = Registry::PlayerType;
 
         u8 _00[0x04 - 0x00];
         u8 spTeam; // Team in battles (was unused padding)
@@ -54,9 +43,13 @@ public:
         u8 _d4[0xd8 - 0xd4];
         u16 prevScore;
         u16 score;
-        u8 _dc[0xe0 - 0xdc];
+        u8 _dc[0xde - 0xdc];
+        u16 rankIconId;
         u8 rank;
-        u8 _e1[0xf0 - 0xe1];
+        u8 startingSpot;
+        u8 _e2[0xe4 - 0xe2];
+        u32 rating;
+        u8 _e8[0xf0 - 0xe8];
     };
     static_assert(sizeof(Player) == 0xf0);
     static_assert(offsetof(Player, team) == 0xcc);
@@ -80,6 +73,10 @@ public:
                 return false;
             }
         }
+
+        bool isOnline() const;
+        bool isOnlineVS() const;
+        bool isOnlineBattle() const;
 
         bool mirror() const {
             return modeFlags & 1;
@@ -111,7 +108,9 @@ public:
                 u32 : 25;
             };
         };
-        u8 _b74[0xbec - 0xb74];
+        u32 seed1;
+        u32 seed2;
+        u8 _b7c[0xbec - 0xb7c];
         u8 (*ghostBuffer)[11][0x2800]; // Raw ghost files (RKG), up to 11 ghosts
     };
     static_assert(sizeof(Scenario) == 0xbf0);
@@ -143,6 +142,10 @@ public:
     void applyPlayers();
 
     REPLACE static RaceConfig *CreateInstance();
+
+    // Sets up mkw-server replays from the replay file.
+    void initReplay();
+
     static RaceConfig *Instance();
 
 private:

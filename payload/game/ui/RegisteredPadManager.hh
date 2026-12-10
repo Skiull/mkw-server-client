@@ -12,6 +12,11 @@ public:
     void unk8061B5A4();
     void setDriftIsAuto(u32 playerIdx, bool isAuto);
 
+    // 0x8061b9bc
+    // This function is called by UI code to display the disconnected controller popup or not.
+    REPLACE s32 findDisconnectedControllers() const;
+    s32 REPLACED(findDisconnectedControllers)() const;
+
 private:
     u8 _00[0x5c - 0x00];
 };

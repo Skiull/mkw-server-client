@@ -1,5 +1,6 @@
 #include "RaceHandler.hh"
 
+#include "game/net/NetManager.hh"
 #include "game/system/RaceManager.hh"
 
 #include <sp/net/mkw_server/MKWServer.hh>
@@ -44,20 +45,28 @@ void RaceHandler::trySendReady() {
 }
 
 void RaceHandler::updateAsRacer() {
-    if (!m_readyAcked) {
+    if (!g_isInReplayMode && !m_readyAcked) {
         trySendReady();
     }
 
     REPLACED(updateAsRacer)();
 }
 
-} // namespace Net
+void RaceHandler::exportAsRacer() {
+    REPLACED(exportAsRacer)();
 
-void RaceHandler_setAckReady() {
-    // Need to check for nullptr in case if an ack is unexpectedly sent outside of race scene.
-    if (auto *miscPacketHandler = Net::RaceHandler::Instance()) {
-        miscPacketHandler->setAckReady();
-    } else {
-        SP_LOG("RaceHandler_setAckReady() called outside of RaceScene!");
+    auto *netManager = NetManager::Instance();
+    auto *raceManager = System::RaceManager::Instance();
+
+    // We've at least started the countdown if we're past the intro camera.
+    bool startedCountdown = raceManager->raceState() != System::RaceManager::RaceState::IntroCamera;
+    for (u8 aid = 0; aid < MAX_PLAYER_COUNT; aid++) {
+        if (!netManager->canSendToAid(aid)) {
+            continue;
+        }
+        netManager->lastSentRaceBuffer(aid)->raceInfo()->record()->startedCountdown =
+                startedCountdown;
     }
 }
+
+} // namespace Net

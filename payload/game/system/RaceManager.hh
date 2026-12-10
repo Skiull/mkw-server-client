@@ -13,8 +13,8 @@ public:
         IntroCamera = 0,
         Countdown = 1,
         Racing = 2,
-        Finished = 3,
-        FinishedTimeAttack = 4,
+        Finishing = 3,
+        Finished = 4,
     };
 
     class Player {
@@ -81,6 +81,10 @@ public:
         return m_countdownTimer;
     }
 
+    bool hasCountdownStarted() const {
+        return m_canCountdownStart;
+    }
+
     void startCountdown() {
         m_canCountdownStart = true;
     }
@@ -90,6 +94,20 @@ public:
     }
 
     static u8 GetLapCount();
+    RaceState raceState() const {
+        return m_state;
+    }
+
+    bool isRaceOngoing() const {
+        switch (m_state) {
+        case RaceState::Countdown:
+        case RaceState::Racing:
+        case RaceState::Finishing:
+            return true;
+        default:
+            return false;
+        }
+    }
 
     static RaceManager *Instance() {
         return s_instance;
@@ -99,7 +117,14 @@ public:
     static REPLACE RaceManager *CreateInstance();
 
 private:
-    void calc();
+    // 0x805331b4
+    // Hooked to update countdown begin and set inputs for replays.
+    REPLACE void update();
+    void REPLACED(update)();
+
+    // Passes the packets received on the current frame from the replay file to
+    // NetManager::processRacePacket() to be imported.
+    void updateReplay();
 
     void REPLACED(endPlayerRace)(u32 playerId);
     REPLACE void endPlayerRace(u32 playerId);
@@ -137,8 +162,3 @@ private:
 static_assert(sizeof(RaceManager) == 0x4c);
 
 } // namespace System
-
-// Exposed to C b/c UDP packets are handled in a C function (DWCi_GT2UnrecognizedMessageCallback).
-// And we need to be able to start the countdown from UDP packet handling.
-// TODO: Rewrite in C++.
-extern "C" void RaceManager_startCountdown();

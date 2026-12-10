@@ -15,6 +15,7 @@
 #include <sp/net/mkw_server/packets/OutgoingPacket.hh>
 
 #define MAX_PLAYER_COUNT 12
+#define MAX_RACE_PACKET_SIZE 0x2e0
 
 namespace Net {
 
@@ -65,6 +66,8 @@ public:
         return m_playerIdToAidMapping[playerId];
     }
 
+    void initReplayMMInfo(u8 myAid);
+
     static NetManager *Instance() {
         return s_instance;
     }
@@ -76,22 +79,31 @@ public:
 private:
     const MatchMakingInfo &currentMMInfo() const;
 
-    u8 myAid() const;
-
-
     u32 numAids() const;
 
     bool aidInUse(u8 aid) const;
 
+public:
     // check that the aid isn't ours and the aid is in the room before sending a race packet
     bool canSendToAid(u8 aid) const;
 
     RacePacketHolder *lastSentRaceBuffer(u8 aid);
 
+    u8 localPlayerCount() const;
+
+    // 0x80659d58
+    // Gets the playerId of the passed in localPlayerId (sometimes called hudId).
+    s8 localPlayersPlayerId(u8 localPlayerId) const;
+
+    u8 myAid() const;
+
+private:
+    RacePacketHolder *lastRecvRaceBuffer(u8 aid, RecordType recordType);
+
     RecordHolder<Header> *outgoingBuffer(u8 aid);
 
     // 'converts' the REGION to associated SearchRegion
-    SearchRegion getSearchRegion();
+    MKWServer::SearchRegion getSearchRegion();
 
     // 0x80655c10
     // Hooked to initialize m_outgoingUniquePackets
@@ -144,7 +156,10 @@ private:
     // Called when joining a friends public room. replaced to implement mkw-server match making
     REPLACE void connectToGameServerFromGroupId();
 
+public:
     // 0x80659a84
+    // Called when receiving a packet from another client.
+    // Replaced to copy the received packet to m_pendingPackets if received mid-race.
     REPLACE void processRacePacket(u8 aid, u8 *header, u32 size);
 
     // 0x80656d6c — clear one FriendInfo slot
@@ -162,6 +177,15 @@ private:
     // 0x8065a0b4 — pull GP/DWC status into FriendInfo (own + every roster index)
     REPLACE void updateStatusDatas();
     void REPLACED(updateStatusDatas)();
+
+    // Added
+    // Passes in packets from m_pendingPackets to applyRacePacket().
+    void applyPendingPackets();
+
+    // Added
+    // This is functionally the same as the base game's processRacePacket() but has some
+    // additional logic for replays.
+    void applyRacePacket(u8 aid, u8 *packet, u32 size);
 
     // 0x8065a8d4
     // Callback thats evoked to update whether or not your friends have added you back. Hooked to
@@ -196,7 +220,7 @@ private:
     OSTime m_timeBetweenRecvPackets[MAX_PLAYER_COUNT];    // time between recieved
                                                           // packets per aid / 0x300
     u8 m_aidLastSentTo;                                   // Aid of last player we sent to / 0x360
-    u8 m_recvRacePacketBuffer[MAX_PLAYER_COUNT][0x2e0];   // 0x361
+    u8 m_recvRacePacketBuffer[MAX_PLAYER_COUNT][MAX_RACE_PACKET_SIZE]; // 0x361
     u8 _25e1[0x25e4 - 0x25e1];                            // padding
     StatusData m_myStatusData; // 0x25e4
     // Keep exactly VANILLA_FRIEND_COUNT here. Growing this array would shift every field

@@ -17,6 +17,7 @@ class BattleModeSelectPage;
 class CourseSelectPage;
 class DriftSelectPage;
 class GhostManagerPage;
+class WifiRaceEndCountdownPage;
 class MenuSettingsPage;
 class PackSelectPage;
 class RaceConfirmPage;
@@ -100,6 +101,11 @@ private:
 };
 static_assert(sizeof(Section) ==
         ROUND_UP(0x408 + std::max(1uz, sizeof(Page *) * ExtendedPageCount()), alignof(Section)));
+
+template <>
+struct Section::PageIdHelper<PageId::WifiRaceEndCountDown> {
+    using type = WifiRaceEndCountdownPage;
+};
 
 template <>
 struct Section::PageIdHelper<PageId::WifiMenuTop> {

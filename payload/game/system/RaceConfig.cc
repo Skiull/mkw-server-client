@@ -4,8 +4,26 @@
 #include "game/system/InputManager.hh"
 
 #include <cstring>
+#include "game/net/NetManager.hh"
+
+#include <sp/net/mkw_server/race_verification/ReplayFile.hh>
 
 namespace System {
+
+bool RaceConfig::Scenario::isOnline() const {
+    return gameMode >= Registry::GameMode::OnlinePrivateVS &&
+            gameMode <= Registry::GameMode::OnlinePrivateBT;
+}
+
+bool RaceConfig::Scenario::isOnlineVS() const {
+    return gameMode >= Registry::GameMode::OnlinePrivateVS &&
+            gameMode <= Registry::GameMode::OnlinePublicVS;
+}
+
+bool RaceConfig::Scenario::isOnlineBattle() const {
+    return gameMode >= Registry::GameMode::OnlinePrivateBT &&
+            gameMode <= Registry::GameMode::OnlinePublicBT;
+}
 
 RaceConfig::Scenario &RaceConfig::raceScenario() {
     return m_raceScenario;
@@ -20,6 +38,10 @@ u8 (&RaceConfig::ghostBuffers())[2][11][0x2800] {
 }
 
 void RaceConfig::initRace() {
+    if (g_isInReplayMode) {
+        initReplay();
+    }
+
     REPLACED(initRace)();
 
     if (isOfflineBattle()) {
@@ -78,6 +100,63 @@ RaceConfig *RaceConfig::CreateInstance() {
     return s_instance;
 }
 
+void RaceConfig::initReplay() {
+    auto *replayFile = MKWServer::ReplayFile::Instance();
+    if (!replayFile) {
+        SP_LOG("replayFile is nullptr!");
+        return;
+    }
+
+    auto &header = replayFile->header();
+    m_menuScenario.playerCount = header.playerCount;
+    m_menuScenario.courseId = header.course;
+    m_menuScenario.engineClass = header.engineClass;
+    m_menuScenario.gameMode = header.gameMode;
+    m_menuScenario.battleType = static_cast<u32>(header.battleType);
+    m_menuScenario.modeFlags = static_cast<u32>(header.modeFlags);
+    m_menuScenario.seed1 = header.seed1;
+
+    u8 myAid = 0xff;
+    for (u8 playerId = 0; playerId < 12; playerId++) {
+        auto &playerRecord = replayFile->playerRecord(playerId);
+        auto &player = m_menuScenario.players[playerId];
+        u8 currPlayerId = playerRecord.playerId;
+        if (currPlayerId == 0xff) {
+            player.type = Registry::PlayerType::None;
+            continue;
+        }
+
+        if (currPlayerId == g_playerIdToReplay) {
+            myAid = playerRecord.aid;
+            auto &aidRecord = replayFile->aidRecord(myAid);
+            m_menuScenario.localPlayerCount = aidRecord.localPlayerCount;
+            m_menuScenario.screenCount = aidRecord.localPlayerCount;
+            m_menuScenario.seed2 = aidRecord.aidConfig.seed2;
+            // TODO: Pass in localPlayerId.
+            auto *inputManager = System::InputManager::Instance();
+            inputManager->setLocalPlayerDriftType(playerRecord.driftType);
+            player.type = Registry::PlayerType::Local;
+        } else {
+            player.type = Registry::PlayerType::Online;
+        }
+
+        player.characterId = static_cast<u32>(playerRecord.character);
+        player.vehicleId = static_cast<u32>(playerRecord.vehicle);
+        player.startingSpot = playerRecord.startingSpot;
+        player.team = static_cast<u32>(playerRecord.team);
+        player.rankIconId = playerRecord.rankIconId;
+        player.prevScore = playerRecord.points;
+        player.rating = playerRecord.rating;
+    }
+
+    if (myAid == 0xff) {
+        SP_LOG("Unable to find myAid for playerId %d (shouldn't happen)", g_playerIdToReplay);
+        return;
+    }
+
+    Net::NetManager::Instance()->initReplayMMInfo(myAid);
+}
+
 RaceConfig *RaceConfig::Instance() {
     return s_instance;
 }
@@ -110,7 +189,7 @@ void RaceConfig::ConfigurePlayers(Scenario &scenario, u32 screenCount) {
         if (scenario.players[i].type == Player::Type::Local) {
             assert(ghostProxyId < 4);
 
-            const Pad *pad = inputManager->ghostProxy(ghostProxyId)->pad();
+            const Pad *pad = inputManager->playerProxy(ghostProxyId)->pad();
             scenario.players[i].screenId = screenId;
             scenario.players[i].ghostProxyId = ghostProxyId;
             scenario.players[i].controllerId =

@@ -46,6 +46,7 @@ parser.add_argument("--mkw_server_ip", help="Self-hosted server's public IPv4. U
 parser.add_argument("--test_fake_game_hash", help="LOGIN,INROOM hex game hashes to report instead of the real ones. Test builds only: for checking mkw-server's game hash challenges.")
 parser.add_argument("--test_cheats", help="Gecko code text file to build into the client. Test builds only: for checking mkw-server's anti-cheat.")
 parser.add_argument("--asm", action="store_true", help="Generate assembly files (.s) alongside object files")
+parser.add_argument("--replay", action="store_true")
 args = parser.parse_args(our_argv)
 
 out_buf = io.StringIO()
@@ -807,6 +808,10 @@ if not os.path.exists(_build_path) or open(_build_path).read() != _build_inc:
 if args.test_mkw_server:
     common_cflags.append("-DTEST_MKW_SERVER")
     common_ccflags.append("-DTEST_MKW_SERVER")
+if args.replay:
+    common_Sflags.append("-DREPLAY")
+    common_cflags.append("-DREPLAY")
+    common_ccflags.append("-DREPLAY")
 
 common_ldflags = [
     '-nostdlib',

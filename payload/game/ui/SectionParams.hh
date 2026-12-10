@@ -7,11 +7,22 @@
 
 namespace UI {
 
+struct Player {
+    u8 _0[0x8 - 0x0];
+    u8 rankIconId;
+    u8 _9[0xc - 0x9];
+};
+static_assert(sizeof(Player) == 0xc);
+
 class SectionParams {
 public:
     u8 getLocalPlayerCount() const;
     void copyPlayerMiis();
     void clearCourses() {}
+
+    u8 getRankIconId(u8 localPlayerId) const {
+        return m_players[localPlayerId].rankIconId;
+    }
 
     u8 _000[0x124 - 0x000];
     u32 m_localPlayerCount;
@@ -24,7 +35,7 @@ public:
     u32 m_driftModes[4];
     u8 _174[0x188 - 0x174];
     MiiGroup m_playerMiis;
-    u8 _220[0x238 - 0x220];
+    Player m_players[2];
     MiiGroup m_localPlayerMiis;
     u8 _2d0[0x3c4 - 0x2d0];
     u32 m_timeAttackGhostType;

@@ -21,6 +21,8 @@ enum class PageId {
     ResultBattleUpdate = 0x33,
     ResultBattleTotal = 0x34,
     AwardInterface = 0x3C,
+    WifiRaceEndCountDown = 0x45,
+    WifiRaceEndWait = 0x48,
 
     RaceConfirm = 0x4B,
     YesNoPopup = 0x4E,

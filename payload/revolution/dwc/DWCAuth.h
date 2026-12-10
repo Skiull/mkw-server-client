@@ -4,13 +4,8 @@
 
 #include <revolutionex/nhttp.h>
 
-void REPLACED(
-        DWCi_Auth_SendRequest)(u32 authStage, wchar_t *miiName, char *gameId, u32 r6, u64 userId);
-
-REPLACE void DWCi_Auth_SendRequest(u32 authStage, wchar_t *miiName, char *gameId, u32 r6,
-        u64 userId);
-
 void setAuthError(s32 error);
+s32 DWCi_Auth_GetErrorCode();
 
 typedef struct {
     u8 _0000[0x59e0 - 0x0000];

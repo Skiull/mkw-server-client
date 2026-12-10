@@ -5,9 +5,9 @@ extern "C" {
 #include <revolution/dwc/DWCMatch.h>
 }
 
-#include <sp/net/WiiLink.hh>
-#include <sp/net/mkw_server/RoomManager.hh>
-#include <sp/net/mkw_server/packets/MatchMakingInfo.hh>
+#include "sp/net/WiiLink.hh"
+#include "sp/net/mkw_server/RoomManager.hh"
+#include "sp/net/mkw_server/race_verification/TimePacket.hh"
 
 #include <string.h>
 
@@ -48,7 +48,7 @@ void resetMKWServerInfo() {
 bool applyMKWServerHeader(void *packet, u8 myAid) {
     if (hasMKWServerAddress()) {
         u8 *data = (u8 *)packet;
-        data[0] = MKW_SERVER_RACE_PACKET; // magic
+        data[0] = static_cast<u8>(MKWServer::PacketType::RacePacket); // magic
         data[1] = myAid;
         return true;
     }
@@ -62,6 +62,47 @@ u64 getSearchId() {
 
 bool hasMKWServerAddress() {
     return s_mkwServerAddr.addr.addr != 0 && s_mkwServerAddr.port != 0;
+}
+
+bool sendRaceFrame(const RaceFrame *raceFrame, u32 size) {
+    if (!hasMKWServerAddress()) {
+        SP_LOG("Can't send raceFrame: Don't have mkw-server address!");
+        return false;
+    }
+
+    bool result = SOSendTo(s_dwcMatch->qrec->hbsock, raceFrame, size, 0, &s_mkwServerAddr);
+    if (!result) {
+        SP_LOG("Failed to send RaceFrame packet to mkw-server! SOSendTo failed!");
+    }
+    return result;
+}
+
+bool sendTimePacket(u16 magic, u16 time) {
+    if (!hasMKWServerAddress()) {
+        SP_LOG("Can't send time packet 0x%x: Don't have mkw-server address!", magic);
+        return false;
+    }
+
+    TimePacket packet(magic, time);
+    bool result = SOSendTo(s_dwcMatch->qrec->hbsock, &packet, sizeof(packet), 0, &s_mkwServerAddr);
+    if (!result) {
+        SP_LOG("Failed to send time packet 0x%x to mkw-server! SOSendTo failed!", magic);
+    }
+    return result;
+}
+
+bool sendConfig(const ConfigPacket &configPacket, s32 packetSize) {
+    if (!hasMKWServerAddress()) {
+        SP_LOG("Can't send FinishTime: Don't have mkw-server address!");
+        return false;
+    }
+
+    bool result =
+            SOSendTo(s_dwcMatch->qrec->hbsock, &configPacket, packetSize, 0, &s_mkwServerAddr);
+    if (!result) {
+        SP_LOG("Failed to send FinishTime to mkw-server! SOSendTo failed!");
+    }
+    return result;
 }
 
 void sendReadyPacket() {

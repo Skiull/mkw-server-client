@@ -17,7 +17,6 @@ enum {
     Brake = 1 << 1,
     Item = 1 << 2,
     Drift = 1 << 3,
-    BrakeDrift = 1 << 4, // Added
     LookBackwards = 1 << 5,
 };
 
@@ -35,14 +34,39 @@ enum {
 
 } // namespace Trick
 
+namespace RaceInput {
+
+enum {
+    Up = 1 << 0,
+    Down = 1 << 1,
+    Left = 1 << 2,
+    Right = 1 << 3,
+    Accel = 1 << 4,
+    Drift = 1 << 5,
+    Brake = 1 << 6,
+    Item = 1 << 7,
+};
+
+} // namespace RaceInput
 struct RaceInputState {
     RaceInputState();
     virtual ~RaceInputState();
     virtual void dt(s32 type);
 
+    static void SetStickX(RaceInputState &state, u8 stickX);
+    static void SetStickY(RaceInputState &state, u8 stickY);
+    static void SetTrick(RaceInputState &state, u8 trick);
+
+    bool isInputValid() const;
+
+    // Bits 0  -  6: See RaceInput
+    // Bits 8  - 11: rawStick.x
+    // Bits 12 - 15: rawStick.y
+    u16 inputBitfield() const;
+
     u16 _04 : 10;
     bool lookBackwards : 1;
-    bool brakeDrift : 1;
+    bool _04_11 : 1;
     bool drift : 1;
     bool item : 1;
     bool brake : 1;
@@ -70,7 +94,7 @@ public:
     virtual void dt(s32 type);
 
 protected:
-    virtual void process(RaceInputState &raceInputState, UIInputState &uiInputState) = 0;
+    virtual void process(RaceInputState &raceInputState, UIInputState &uiInputState);
 
 public:
     virtual Registry::Controller getControllerId() const;
@@ -88,18 +112,42 @@ public:
     virtual void vf_40();
     virtual void vf_44();
 
-protected:
-    void processSimplified(RaceInputState &raceInputState, bool isPressed);
-
-public:
-    void calc();
-
 private:
     RaceInputState m_currentRaceInputState;
     UIInputState m_currentUIInputState;
     u8 _50[0x90 - 0x50];
 };
 static_assert(sizeof(Pad) == 0x90);
+
+class PlayerPad : public Pad {
+public:
+    PlayerPad();
+    ~PlayerPad() override;
+
+private:
+    u8 _90[0xa8 - 0x90];
+};
+static_assert(sizeof(PlayerPad) == 0xa8);
+
+class WiiPad : public Pad {
+public:
+    WiiPad();
+    ~WiiPad() override;
+
+private:
+    u8 _920[0x920 - 0x90];
+};
+static_assert(sizeof(WiiPad) == 0x920);
+
+class GCPad : public Pad {
+public:
+    GCPad();
+    ~GCPad() override;
+
+private:
+    u8 _90[0xb0 - 0x90];
+};
+static_assert(sizeof(GCPad) == 0xb0);
 
 class PadProxy {
 public:
@@ -113,16 +161,28 @@ public:
     virtual void vf_1c();
     virtual void vf_20();
 
-    const Pad *pad() const;
+    void setInputStateFromReplayFile(u16 time);
+
+    void setDriftType(Registry::DriftType driftType);
+
     const RaceInputState &currentRaceInputState() const;
+    Pad *pad() const;
     void setPad(Pad *pad, Pad *r5);
+
+    Registry::DriftType driftType() const {
+        return m_driftType;
+    }
 
 private:
     Pad *m_pad;
-    u8 _08[0x28 - 0x08];
+    Pad *m_uiPad;
+    Pad *m_playerPad;
+    u8 _10[0x28 - 0x10];
     RaceInputState m_currentRaceInputState;
     RaceInputState m_lastRaceInputState;
-    u8 _58[0xd8 - 0x58];
+    u8 _58[0xc0 - 0x58];
+    Registry::DriftType m_driftType : 16;
+    u8 _c2[0xd8 - 0xc2];
 };
 static_assert(sizeof(PadProxy) == 0xd8);
 
@@ -165,12 +225,32 @@ private:
 };
 static_assert(sizeof(GhostPadProxy) == 0xec);
 
+class PlayerPadProxy : public PadProxy {
+public:
+    PlayerPadProxy();
+    ~PlayerPadProxy() override;
+    void dt(s32 type) override;
+    void calc(bool isPaused) override;
+    void reset() override;
+    void vf_18() override;
+    void vf_1c() override;
+
+private:
+    u8 _d8[0xe4 - 0xd8];
+    bool m_isLocked;
+    u8 _e5[0xec - 0xe5];
+};
+static_assert(sizeof(PlayerPadProxy) == 0xec);
+
 // Like mkw-sp: the game only has 4 ghost pads (shared with the local players), and always reads
 // the first ghost file. Every ghost gets its own pad and proxy (indexed by player id) instead,
 // so several ghosts can be raced or watched at once.
 class InputManager {
 public:
-    GhostPadProxy *ghostProxy(u32 i);
+    // for mkw-server replays, not vanilla offline.
+    void setLocalPlayerDriftType(Registry::DriftType driftType);
+
+    PlayerPadProxy *playerProxy(u32 i);
     GhostPadProxy *extraGhostProxy(u32 i);
 
     void setGhostPad(u32 i, const void *ghostInputs, bool driftIsAuto);
@@ -196,10 +276,13 @@ private:
     InputManager();
 
     u8 _0000[0x0004 - 0x0000];
+    PlayerPadProxy m_playerProxies[4];
     GhostPadProxy m_ghostProxies[4];
-    u8 _03b4[0x1690 - 0x03b4];
+    u8 _0764[0x1690 - 0x0764];
     DummyPad m_dummyPad;
-    u8 _1720[0x4154 - 0x1720];
+    WiiPad m_wiiPads[4];
+    GCPad m_gcPads[4];
+    u8 _3e60[0x4154 - 0x3e60];
     bool m_isPaused;
     u8 _4155[0x415c - 0x4155];
     GhostPad *m_extraGhostPads;         // Added
