@@ -19,9 +19,18 @@ RaceManager *RaceManager::s_instance = nullptr;
 bool RaceManager::recordFrame(u16 time, const RaceFramePlayer *players, u8 playerCount) {
     OSLockMutex(&m_framesMutex);
 
+    m_time = time;
     resendFrames();
 
-    if (findFrame(time) >= 0 || !m_raceFrames.push_back(RaceFrame(time))) {
+    if (findFrame(time) >= 0) {
+        OSUnlockMutex(&m_framesMutex);
+        return false;
+    }
+    // Without acks the buffer would fill and recording would stop: drop the oldest frame.
+    if (m_raceFrames.full()) {
+        m_raceFrames.pop_front();
+    }
+    if (!m_raceFrames.push_back(RaceFrame(time))) {
         OSUnlockMutex(&m_framesMutex);
         return false;
     }
@@ -98,6 +107,9 @@ void RaceManager::onMissingFramesAck() {
 bool RaceManager::canStartNextRace() {
     // For now, mkw-server just needs to send an ack for the missing race frames to transition
     // to the next race. But more requirements to transition may be added.
+    if (!RaceVerificationEnabled) {
+        return true;
+    }
     return m_missingFramesAcked;
 }
 
@@ -172,9 +184,10 @@ void RaceManager::resendFrames() {
         auto raceFrame = m_raceFrames[i];
 
         u16 timeSinceSend = m_time - raceFrame->time;
-        // Start resending after 2 seconds, every half second.
-        // TODO: Figure out what numbers/logic is good here.
-        if (timeSinceSend > 30 && timeSinceSend % 10 == 0) {
+        // Resend unacked frames every 10 frames, from half a second to two seconds old. Older
+        // ones are only sent when mkw-server asks for them (handleMissingFrames), so a server
+        // that doesn't ack can't make this resend the whole buffer every frame.
+        if (timeSinceSend > 30 && timeSinceSend <= 120 && timeSinceSend % 10 == 0) {
             if (!MKWServer::sendRaceFrame(raceFrame, raceFrameSize())) {
                 SP_LOG("RaceFrame %d failed to resend!", raceFrame->time);
             }

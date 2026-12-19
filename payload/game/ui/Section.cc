@@ -17,6 +17,14 @@
 
 namespace UI {
 
+// Section whose addPage is running, for createPage (see there).
+static SectionId s_creatingSectionId = SectionId::Max;
+
+// Online menu sections (WifiSingle 0x55 and later). Offline ones come before.
+static bool isOnlineSection(SectionId id) {
+    return id >= SectionId::WifiSingle && id < SectionId::Max;
+}
+
 static bool isOfflineBattleSection(SectionId id) {
     return id >= SectionId::Battle1P && id <= SectionId::Battle4P;
 }
@@ -84,7 +92,11 @@ void Section::addPage(PageId pageId) {
         }
     }
 
+    // init() already set it; addPage is also called on its own (addPages' additions).
+    SectionId previous = s_creatingSectionId;
+    s_creatingSectionId = m_id;
     REPLACED(addPage)(pageId);
+    s_creatingSectionId = previous;
 }
 
 void Section::addActivePage(PageId pageId) {
@@ -201,10 +213,19 @@ void Section::addActivePages(SectionId id) {
 }
 
 Page *Section::createPage(PageId pageId) {
+    // The game calls createPage without a Section in r3 (r3 is the page id), so m_id can't be
+    // read here. addPage records which section is creating the page.
+    const SectionId sectionId = s_creatingSectionId;
     switch (pageId) {
     case PageId::WifiMenuTop:
         return new WifiMenuTopPage;
     case PageId::CourseSelect:
+        // Online rooms keep the game's cup page: their course page and vote flow
+        // look it up by type, and get nullptr (a crash) for CourseSelectPage. Decided by the
+        // section, not the menu scenario: that stays "online" after going back offline.
+        if (isOnlineSection(sectionId)) {
+            return REPLACED(createPage)(pageId);
+        }
         return new CourseSelectPage;
     case PageId::SingleTop:
         return new SingleTopPage;
@@ -221,12 +242,12 @@ Page *Section::createPage(PageId pageId) {
     case PageId::GhostManager:
         return new GhostManagerPage;
     case PageId::ResultTeamVSTotal:
-        if (isOfflineBattleSection(m_id)) {
+        if (isOfflineBattleSection(sectionId)) {
             return new ResultTeamTotalPage;
         }
         return REPLACED(createPage)(pageId);
     case PageId::AwardInterface:
-        if (m_id == SectionId::AwardsBT &&
+        if (sectionId == SectionId::AwardsBT &&
                 System::RaceConfig::Instance()->isOfflineBattleAwards()) {
             return new AwardPage;
         }
@@ -238,7 +259,9 @@ Page *Section::createPage(PageId pageId) {
 
 void Section::init(SectionId sectionId) {
     m_pageExtensions = {};
+    s_creatingSectionId = sectionId;
     REPLACED(init)(sectionId);
+    s_creatingSectionId = SectionId::Max;
 }
 
 void Section::deinit() {

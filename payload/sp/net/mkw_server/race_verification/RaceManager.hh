@@ -15,6 +15,11 @@ namespace MKWServer {
 
 // TODO: Not sure what a good size is in practice.
 static constexpr size_t FrameBufferSize = 300;
+
+// Race verification (Dec 10: race frames, time packets, and holding the next race until
+// mkw-server confirms it has every frame). Off: none of that is sent, and the next race never
+// waits on it. The race config is still sent (mkw-server needs it to start the countdown).
+static constexpr bool RaceVerificationEnabled = false;
 static constexpr u32 TimeResendMs = 2000;
 
 struct TimeSendInfo {

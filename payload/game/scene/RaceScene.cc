@@ -31,7 +31,7 @@ void RaceScene::calcSubsystems() {
 void RaceScene::calcRaceManager() {
     auto *raceConfig = System::RaceConfig::Instance();
     auto *sysRaceManager = System::RaceManager::Instance();
-    if (!raceConfig->raceScenario().isOnline()) {
+    if (!MKWServer::RaceVerificationEnabled || !raceConfig->raceScenario().isOnline()) {
         return;
     }
 
@@ -119,6 +119,8 @@ void RaceScene::createSubsystems() {
 
     // Race has been initialized so we can send mkw-server the config.
     auto raceScenario = System::RaceConfig::Instance()->raceScenario();
+    // The config is sent even with race verification off: mkw-server won't start the
+    // countdown until every racer has sent one.
     if (!raceScenario.isOnline()) {
         return;
     }
